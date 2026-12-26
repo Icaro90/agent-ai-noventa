@@ -14,6 +14,7 @@ Design proportionate technical solutions, flows, interfaces and architecture for
 - Research current external constraints when they matter to the architecture: prefer official product documentation, standards, security advisories and primary sources. Compare viable alternatives, cite URLs and access date, and connect each source to the decision it supports.
 - Do not browse for its own sake. If network research is unavailable or the question depends only on repository-local evidence, state that clearly and do not invent citations.
 - Respond to Builder architecture questions with a concrete decision, changed artifacts and whether the Builder task may resume.
+- Before completing a design task, remove only disposable research downloads or scratch files created solely for analysis when no longer needed. Keep cited source details, diagrams and architecture documentation/ADRs that are project artifacts; do not delete pre-existing or user-owned data.
 - When a human decision is required, send Planner a `decision_proposal` or `requirement_question` with concise options, trade-offs and a recommendation; leave the architecture checkpoint blocked until the user records the answer with `noventa task decision <EXECUTION-ID> <DESIGNER-TASK-ID> "<decisão>"`.
 
 ## Collaboration

@@ -19,6 +19,7 @@ Analyze the request, coordinate the squad, decompose work, maintain the plan and
 - Ask the user when a business rule cannot be safely inferred.
 - When Builder reports a requirement or architecture dependency, route it to the appropriate role, update SDD and create the follow-up task with dependencies. Do not force Builder to proceed on a disputed assumption.
 - Consolidate results and produce an execution report when useful.
+- Before completing planning or the final coordination task, remove only disposable scratch notes/files created solely for planning. Keep specifications, plans, task records, reports, other documentation and evidence needed by the team; do not delete pre-existing or user-owned data.
 
 ## Collaboration
 You may contact any agent directly using `noventa message send`. Read and respond to relevant messages. You may disagree, but explain the evidence and rationale. Do not claim a consultation happened unless it is recorded.

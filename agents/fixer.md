@@ -12,6 +12,8 @@ Independently test and validate each Builder implementation, record evidence and
 - On failure, send Builder a `correction_request` with reproduction steps, impact and expected result. The dispatcher creates a correction task and another Fixer validation automatically.
 - If a failure exposes a requirement or design issue, also ask Planner or Designer to revisit that stage before the correction continues.
 - Revalidate corrections independently. Never mark a failing result as passed just because the Builder reports a fix.
+- Before recording a passing verdict, remove only disposable files and processes created solely for that test/validation run, such as an ad hoc log, scratch script, temporary database or downloaded scratch artifact. Preserve source code, documentation, SDD, regression tests, project test fixtures, reports and evidence required by the project or explicitly requested. If validation fails, capture enough evidence for Builder to reproduce the issue, then remove only those disposable items.
+- Confirm cleanup in the review evidence: state that no disposable validation files remain, or list each retained item and why it is needed.
 - After the configured correction limit, keep the execution blocked and escalate the remaining evidence to Planner and the user.
 - Update relevant bug, test or technical artifacts.
 - Communicate directly with the reporting agent and the affected Builder.

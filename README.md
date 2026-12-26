@@ -139,6 +139,7 @@ Artifacts are created on demand. Planner owns planning artifacts; Designer owns 
 - No commit, push, merge or deploy by default.
 - Do not invent business rules; ask the user when clarification is necessary.
 - Parallel writes require isolated workspaces or explicit non-overlapping file ownership.
+- Before completing a task, every agent removes only disposable files and processes it created solely for a test or validation when they have no further use. Fixer checks these before recording a pass. Documentation, SDD, tests, fixtures, reports, project outputs and required evidence are preserved.
 - JSON persistence is intended for a local single-process workspace; it is not a distributed database.
 - The current CLI prepares prompts and records collaboration state. It does not run an AI model or provide autonomous background agents.
 - Designer handoffs require current web research with official/primary sources when external versions, standards, security or integration constraints materially affect the decision. Sources include URL and access date; lack of browsing is reported explicitly.

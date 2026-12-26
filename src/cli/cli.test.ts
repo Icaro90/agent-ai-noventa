@@ -21,6 +21,8 @@ test("CLI initializes without overwriting AGENTS.md and preserves customized fil
     const created = JSON.parse(run(dir, "run", "Criar API")) as { execution: { id: string } };
     const prompt = JSON.parse(run(dir, "prompt", created.execution.id, "planner")) as { session: { id: string }; prompt: string };
     assert.match(prompt.prompt, /Planner Agent/);
+    assert.match(prompt.prompt, /remova somente arquivos\/processos descartáveis criados exclusivamente para teste ou validação/);
+    assert.match(prompt.prompt, /Fixer deve realizá-la antes de registrar uma validação aprovada/);
     assert.match(prompt.session.id, /^SESSION-/);
     taskRun(dir, "claim", created.execution.id, "T1", prompt.session.id);
     assert.throws(() => taskRun(dir, "update", created.execution.id, "T1", "completed", "Planejamento concluído"), /Antes de concluir o planejamento/);
