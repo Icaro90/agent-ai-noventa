@@ -4,7 +4,7 @@
 - Four role definitions: Planner, Designer, Builder and Fixer.
 - Requirements analysis as an on-demand capability.
 - Provider-neutral AgentRuntime port and persistent manual handoff sessions.
-- Task creation, dependencies, task claiming, concurrency limit and status transitions.
+- Task creation, dependencies, task claiming, concurrency limit and status transitions scoped by execution ID plus local task ID.
 - Guard against parallel write tasks with overlapping or unspecified file ownership in a shared workspace.
 - Direct agent messages, correlated replies and persistent history.
 - SDD starter artifacts, artifact ownership, version, checksum and dependency tracking.
@@ -17,7 +17,7 @@
 ## Validation performed in the build environment
 - TypeScript typecheck: passed after the feature workflow changes.
 - Build: passed as part of `npm test`.
-- Automated tests: 11 passed, 0 failed.
+- Automated tests: 14 passed, 0 failed.
 - CLI end-to-end test: initialization, Planner message gate, Designer checkpoint, feature-named Builder task, automatic Fixer validation, passing verdict and uninstall preservation passed.
 
 ## Not implemented by design
