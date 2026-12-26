@@ -136,7 +136,8 @@ Artifacts are created on demand. Planner owns planning artifacts; Designer owns 
 
 ## Safety and limitations
 
-- No commit, push, merge or deploy by default.
+- For repository changes, create a dedicated `feature/<short-topic>` branch from the latest `main`, then use Conventional Commits, push the branch and open a PR targeting `main` after required reviews. Do not merge unless the user explicitly asks.
+- The Planner reports the branch, commit and PR link with observed validation results. If push or PR creation fails, report the concrete blocker instead of claiming completion.
 - Do not invent business rules; ask the user when clarification is necessary.
 - Parallel writes require isolated workspaces or explicit non-overlapping file ownership.
 - Before completing a task, every agent removes only disposable files and processes it created solely for a test or validation when they have no further use. Fixer checks these before recording a pass. Documentation, SDD, tests, fixtures, reports, project outputs and required evidence are preserved.
