@@ -165,11 +165,11 @@ export class AgentDispatcher {
     if (!decision.trim()) throw new Error("Registre a decisão do usuário.");
     const task = await this.getTask(executionId, taskId);
     if (!task) throw new Error(`Tarefa não encontrada: ${taskId}`);
-    if (task.assignedTo !== "designer" || task.kind !== "architecture-review" || task.status !== "blocked") throw new Error("A decisão humana só resolve um checkpoint Designer bloqueado.");
+    if (!isHumanDecisionTask(task) || task.status !== "blocked") throw new Error("A decisão humana só resolve uma tarefa bloqueada do Planner ou Designer.");
     return this.tasks.update(items => {
       const index = items.findIndex(item => item.executionId === executionId && item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
       const current = items[index]!;
-      if (current.assignedTo !== "designer" || current.kind !== "architecture-review" || current.status !== "blocked") throw new Error("A decisão humana só resolve um checkpoint Designer bloqueado.");
+      if (!isHumanDecisionTask(current) || current.status !== "blocked") throw new Error("A decisão humana só resolve uma tarefa bloqueada do Planner ou Designer.");
       const updated = { ...current, status: "completed" as const, result: `DECISÃO HUMANA: ${decision.trim()}`, humanDecision: decision.trim(), decisionRecordedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       const next = [...items]; next[index] = updated;
       for (let i = 0; i < next.length; i++) {
@@ -196,6 +196,10 @@ export class AgentDispatcher {
       return { value: next, result: updated };
     });
   }
+}
+
+function isHumanDecisionTask(task: AgentTask): boolean {
+  return (task.assignedTo === "planner" && task.kind === "planning") || (task.assignedTo === "designer" && task.kind === "architecture-review");
 }
 
 function featureNameFromRequest(request: string): string {

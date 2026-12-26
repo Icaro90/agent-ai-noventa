@@ -68,6 +68,20 @@ test("task status is scoped by execution when local task IDs repeat", async () =
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
+test("a business decision can release a blocked Planner task", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "noventa-planner-decision-"));
+  try {
+    const dispatcher = createDispatcher(dir);
+    const execution = await dispatcher.create("Exportar pedidos");
+    await dispatcher.claim(execution.id, "T1", "planner-session");
+    await dispatcher.updateStatus(execution.id, "T1", "blocked", "A política de retenção depende de decisão do usuário.");
+    const resolved = await dispatcher.recordHumanDecision(execution.id, "T1", "Manter os dados por 30 dias.");
+    assert.equal(resolved.status, "completed");
+    assert.equal(resolved.humanDecision, "Manter os dados por 30 dias.");
+    assert.equal((await dispatcher.getTask(execution.id, "T2"))?.status, "ready");
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
 
 test("parallel writers require explicit non-overlapping file ownership", async () => {
   const dir = await mkdtemp(join(tmpdir(), "noventa-files-"));
