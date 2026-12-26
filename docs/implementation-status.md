@@ -9,7 +9,8 @@
 - Direct agent messages, correlated replies and persistent history.
 - SDD starter artifacts, artifact ownership, version, checksum and dependency tracking.
 - Feature-aware task titles, required Designer architecture gates, and automatic Fixer validation/correction/revalidation tasks.
-- Explicit user decisions are stored as user-authored messages and release blocked Designer checkpoints.
+- Explicit user decisions are stored as user-authored messages and release blocked Planner or Designer tasks.
+- Human questions are created only when Planner or Designer needs a material user decision, are visible in status/show/resume, and are answered against the originating blocked task.
 - Web-research and human-decision guidance for Designer; direct Builder revisit paths to Planner or Designer.
 - CLI initialization, managed-file upgrade, agent listing, run, prompt, task, artifact, message, status, show, resume and uninstall commands.
 - Preservation of existing AGENTS.md content and customized managed files during uninstall.
