@@ -35,9 +35,22 @@ test("CLI initializes without overwriting AGENTS.md and preserves customized fil
     assert.match(designer.prompt, /Feature/);
     taskRun(dir, "claim", created.execution.id, "T2", designer.session.id);
     taskRun(dir, "update", created.execution.id, "T2", "blocked", "Designer recomenda decidir se a exportação é síncrona.");
-    const decision = JSON.parse(taskRun(dir, "decision", created.execution.id, "T2", "A exportação deve ser síncrona na primeira versão.")) as { task: { status: string; humanDecision?: string } };
-    assert.equal(decision.task.status, "completed");
-    assert.match(decision.task.humanDecision ?? "", /síncrona na primeira versão/);
+    assert.throws(() => taskRun(dir, "decision", created.execution.id, "T2", "A exportação deve ser síncrona na primeira versão."), /terminal interativo/);
+    const taskStatePath = join(dir, ".agent-ai-noventa", "state", "tasks.json");
+    const taskState = JSON.parse(await readFile(taskStatePath, "utf8")) as Array<Record<string, unknown>>;
+    const designerTask = taskState.find(task => task.executionId === created.execution.id && task.id === "T2")!;
+    assert.equal(designerTask.status, "blocked");
+    assert.equal(designerTask.humanDecision, undefined);
+    // Seed a separately confirmed decision so the rest of this end-to-end test can continue without a TTY.
+    designerTask.status = "completed";
+    designerTask.result = "DECISÃO HUMANA: A exportação deve ser síncrona na primeira versão.";
+    designerTask.humanDecision = "A exportação deve ser síncrona na primeira versão.";
+    await writeFile(taskStatePath, `${JSON.stringify(taskState, null, 2)}\n`);
+    const sessionStatePath = join(dir, ".agent-ai-noventa", "state", "sessions.json");
+    const sessionState = JSON.parse(await readFile(sessionStatePath, "utf8")) as Array<Record<string, unknown>>;
+    const designerSession = sessionState.find(session => session.id === designer.session.id)!;
+    designerSession.status = "completed";
+    await writeFile(sessionStatePath, `${JSON.stringify(sessionState, null, 2)}\n`);
     const builder = JSON.parse(run(dir, "task", "add", created.execution.id, "builder", "Implementar produto", "Criar endpoint de produto", "--files=src/products.ts")) as { id: string; title: string; dependsOn: string[] };
     assert.equal(builder.id, "T3");
     assert.match(builder.title, /Criar API/);
@@ -66,7 +79,6 @@ test("CLI initializes without overwriting AGENTS.md and preserves customized fil
     assert.equal(failedReview.revalidation?.id, "T8");
     const messages = JSON.parse(run(dir, "message", "list", created.execution.id)) as Array<{ type: string; from: string; to: string; content: string }>;
     assert.ok(messages.some(message => message.type === "correction_request" && message.to === "builder" && /ignora acentos/.test(message.content)));
-    assert.ok(messages.some(message => message.type === "human_decision" && message.from === "user" && message.to === "designer" && /síncrona na primeira versão/.test(message.content)));
     const sessions = JSON.parse(await readFile(join(dir, ".agent-ai-noventa", "state", "sessions.json"), "utf8")) as Array<{ status: string }>;
     assert.equal(sessions.length, 6);
     assert.ok(sessions.every(session => session.status === "completed"));

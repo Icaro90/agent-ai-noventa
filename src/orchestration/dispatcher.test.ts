@@ -59,6 +59,7 @@ test("task status is scoped by execution when local task IDs repeat", async () =
 
     await dispatcher.claim(previous.id, "T1", "planner-old");
     await dispatcher.updateStatus(previous.id, "T1", "completed", "Planejamento antigo restaurado.");
+    await dispatcher.claim(current.id, "T1", "planner-new");
     await dispatcher.updateStatus(current.id, "T1", "blocked", "Aguardando contexto da execução atual.");
 
     assert.equal((await dispatcher.getTask(previous.id, "T1"))?.status, "completed");

@@ -39,9 +39,12 @@ npm link
 
 ```bash
 noventa init
+noventa upgrade
 ```
 
 This creates `.agent-ai-noventa/` with agent instructions, the shared protocol, SDD guide and local state. If `AGENTS.md` already exists, Noventa appends a clearly marked instruction section without replacing existing content.
+
+Use `noventa upgrade` to refresh managed files from the installed package. Files unchanged since the recorded manifest are updated; customized or unverifiable files are preserved and reported.
 
 ## Start a task
 
