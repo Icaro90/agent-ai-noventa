@@ -68,6 +68,8 @@ This protocol, agent definitions, message contracts, task state and SDD artifact
 ## 9. Human authority and Git lifecycle
 Agents cannot grant human approval to one another. Ask the user before destructive operations, deploys, production access or material business decisions. Do not expose secrets in messages or artifacts.
 
+Recording a human decision must require direct confirmation in an interactive terminal and must show the exact execution, blocked task and decision before recording it. Treat this as an operational confirmation only: when agents and the user run under the same local OS account, the CLI cannot cryptographically prove which actor invoked the command. Do not claim stronger actor authentication than the environment provides.
+
 For every repository-changing request — including features, fixes, documentation and technical debt — create a dedicated `feature/<short-topic>` branch from the latest `main` before editing. Keep independent requests on separate branches and do not work directly on `main`.
 
 After implementation and required reviews are complete, commit and push the branch, then open a pull request with `main` as its base. This is the default completion path and does not require another confirmation from the user. The Planner coordinates the lifecycle and includes the branch, commit and PR link in the completion summary. Do not merge unless the user explicitly asks. If the branch cannot be pushed or the PR cannot be opened, keep the execution blocked and report the concrete reason.
