@@ -16,9 +16,9 @@ Any agent may contact any other agent directly. The Planner is not a mandatory m
 ```bash
 noventa message send <TASK-ID> <from> <to> <type> "<message>"
 noventa message list <TASK-ID>
-noventa task claim <TASK-ITEM-ID> <SESSION-ID>
+noventa task claim <EXECUTION-ID> <TASK-ITEM-ID> <SESSION-ID>
 noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID]
-noventa task update <TASK-ITEM-ID> running|review|completed "resultado"
+noventa task update <EXECUTION-ID> <TASK-ITEM-ID> running|review|completed "resultado"
 noventa artifact register <owner> <path> [--depends=path1,path2]
 ```
 
@@ -27,16 +27,16 @@ Message types include `message_response`, `information_request`, `review_request
 Messages must be specific, actionable and linked to the relevant task/artifact. Include evidence and expected outcome where possible. Do not claim that another agent was consulted unless the request and response are recorded.
 
 ## 3.1 Feature naming and architecture checkpoint
-- Every execution has a feature name derived from the request. Task titles include that feature name; task IDs remain stable `Tn` identifiers for dependencies.
+- Every execution has a feature name derived from the request. Task titles include that feature name; task IDs remain stable `Tn` identifiers for dependencies. A task is addressed by the pair `<EXECUTION-ID> + <TASK-ITEM-ID>` because local IDs repeat between executions.
 - Planner always sends Designer a persisted architecture review/question before finishing planning. Designer evaluates requirements, plan, task breakdown, risks, needed research and any human decision.
 - Builder tasks depend on the Designer checkpoint and cannot be claimed while it is pending or blocked.
-- Designer records `no adjustment needed`, concrete changes, or a human decision request. A human decision request keeps the checkpoint blocked until the user records the answer with `noventa task decision <DESIGNER-TASK-ID> "<decisão>"`; this creates a persisted message with sender `user`.
+- Designer records `no adjustment needed`, concrete changes, or a human decision request. A human decision request keeps the checkpoint blocked until the user records the answer with `noventa task decision <EXECUTION-ID> <DESIGNER-TASK-ID> "<decisão>"`; this creates a persisted message with sender `user`.
 - Designer researches current external constraints with primary/official sources when relevant and cites URL, access date and the decision supported. If research is unavailable or unnecessary, say so.
 - To reopen an architecture checkpoint, Planner adds a Designer task with `--kind=architecture-review`; subsequent Builder tasks depend on the newest checkpoint. Reopened Planner/Designer decisions must be reflected in SDD and task dependencies before implementation resumes.
 
 ## 4. Review and self-correction
 1. Every Builder implementation task has a dependent Fixer validation task.
-2. Fixer independently checks acceptance criteria and tests, then records `pass` or `fail` plus evidence through `noventa task review`.
+2. Fixer independently checks acceptance criteria and tests, then records `pass` or `fail` plus evidence through `noventa task review <EXECUTION-ID> <FIXER-TASK-ID> <pass|fail> "<evidência>"`.
 3. A failed review automatically creates a feature-named Builder correction task and a dependent Fixer revalidation task.
 4. Builder corrects only the reported issue, updates SDD and reports exact test outcomes; Fixer revalidates independently.
 5. After `maxCorrectionCycles`, keep the task blocked and escalate evidence to Planner and the user.
@@ -70,3 +70,5 @@ Agents cannot grant human approval to one another. Ask the user before destructi
 
 ## 10. Evidence and completion
 Distinguish verified facts, assumptions and unknowns. Never claim a test or command succeeded unless it was actually run and its result observed. A task is complete only when acceptance criteria are met, relevant artifacts are current, review feedback is resolved or explicitly accepted, and remaining risks/blockers are reported.
+
+Before completing a task, each agent checks for disposable files or processes it created solely to run a test or validation and removes only those that no longer have a use. Examples include a temporary database, one-off scratch script, ad hoc log, downloaded scratch file or leftover local test server. Keep source code, documentation, SDD artifacts, test code and fixtures, reports, project outputs, user data and evidence needed for review. Never delete pre-existing or user-owned files, and do not use broad cleanup commands. If ownership or continued use is unclear, keep the item and explain it in the completion report. Fixer performs this check before recording a passing validation and reports the cleanup outcome with its evidence.

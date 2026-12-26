@@ -50,10 +50,10 @@ Comandos:
   noventa prompt <TASK-ID> <planner|designer|builder|fixer> [TASK-ITEM-ID]
   noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--kind architecture-review]
   noventa task list <TASK-ID>
-  noventa task claim <TASK-ITEM-ID> <SESSION-ID>
-  noventa task update <TASK-ITEM-ID> <status> "<resultado>"
-  noventa task decision <DESIGNER-TASK-ID> "<decisão humana>"
-  noventa task review <FIXER-TASK-ID> <pass|fail> "<evidência ou achados>"
+  noventa task claim <EXECUTION-ID> <TASK-ITEM-ID> <SESSION-ID>
+  noventa task update <EXECUTION-ID> <TASK-ITEM-ID> <status> "<resultado>"
+  noventa task decision <EXECUTION-ID> <DESIGNER-TASK-ID> "<decisão humana>"
+  noventa task review <EXECUTION-ID> <FIXER-TASK-ID> <pass|fail> "<evidência ou achados>"
   noventa artifact register <owner> <path> [--depends=path1,path2]
   noventa artifact list
   noventa message send <TASK-ID> <from> <to> <type> "<mensagem>"
@@ -122,19 +122,19 @@ async function main(): Promise<void> {
       console.log(JSON.stringify(task, null, 2)); return;
     }
     if (subcommand === "claim") {
-      const taskId = args[1]; const sessionId = args[2]; if (!taskId || !sessionId) throw new Error("Uso: noventa task claim <TASK-ITEM-ID> <SESSION-ID>");
+      const executionId = args[1]; const taskId = args[2]; const sessionId = args[3]; if (!executionId || !taskId || !sessionId) throw new Error("Uso: noventa task claim <EXECUTION-ID> <TASK-ITEM-ID> <SESSION-ID>");
       const session = (await sessions.read()).find(item => item.id === sessionId);
-      if (!session || session.taskId !== taskId) throw new Error("Sessão não encontrada ou não pertence à tarefa informada.");
-      const claimed = await dispatcher.claim(taskId, sessionId);
+      if (!session || session.executionId !== executionId || session.taskId !== taskId) throw new Error("Sessão não encontrada ou não pertence à execução e tarefa informadas.");
+      const claimed = await dispatcher.claim(executionId, taskId, sessionId);
       await runtime.updateSessionStatus(sessionId, "running");
       console.log(JSON.stringify(claimed, null, 2)); return;
     }
     if (subcommand === "update") {
-      const [_, taskId, status, ...result] = args;
-      if (!taskId || !["ready", "running", "blocked", "review", "completed", "cancelled"].includes(status ?? "")) throw new Error("Uso: noventa task update <TASK-ITEM-ID> <status> <resultado>");
-      const current = await dispatcher.getTask(taskId); if (!current) throw new Error(`Tarefa não encontrada: ${taskId}`);
-      if (status === "completed" && current.status !== "running") throw new Error("A tarefa precisa estar reivindicada/em execução antes de ser concluída. Para decisão humana pendente, use noventa task decision <DESIGNER-TASK-ID> \"<decisão>\".");
-      if (current.assignedTo === "fixer" && current.kind === "validation" && status === "completed") throw new Error(`Registre a validação independente com: noventa task review ${taskId} pass|fail "<evidência>"`);
+      const [_, executionId, taskId, status, ...result] = args;
+      if (!executionId || !taskId || !["ready", "running", "blocked", "review", "completed", "cancelled"].includes(status ?? "")) throw new Error("Uso: noventa task update <EXECUTION-ID> <TASK-ITEM-ID> <status> <resultado>");
+      const current = await dispatcher.getTask(executionId, taskId); if (!current) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
+      if (status === "completed" && current.status !== "running") throw new Error(`A tarefa precisa estar reivindicada/em execução antes de ser concluída. Para decisão humana pendente, use noventa task decision ${executionId} <DESIGNER-TASK-ID> \"<decisão>\".`);
+      if (current.assignedTo === "fixer" && current.kind === "validation" && status === "completed") throw new Error(`Registre a validação independente com: noventa task review ${executionId} ${taskId} pass|fail "<evidência>"`);
       if (current.assignedTo === "planner" && current.kind === "planning" && status === "completed") {
         const requested = (await hub.list(current.executionId)).some(message => message.from === "planner" && message.to === "designer" && ["architecture_question", "review_request"].includes(message.type));
         if (!requested) throw new Error(`Antes de concluir o planejamento, peça ao Designer uma avaliação arquitetural: noventa message send ${current.executionId} planner designer architecture_question "Revise a feature, o plano e as tarefas; indique ajustes, riscos e decisões humanas necessários."`);
@@ -143,15 +143,15 @@ async function main(): Promise<void> {
         const requested = (await hub.list(current.executionId)).some(message => message.from === "planner" && message.to === "designer" && ["architecture_question", "review_request"].includes(message.type) && (current.id === "T2" || message.taskId === current.id));
         if (!requested) throw new Error("O checkpoint Designer precisa ter um pedido persistido do Planner antes de ser concluído.");
       }
-      const updated = await dispatcher.updateStatus(taskId, status as import("../domain/types.js").TaskStatus, result.join(" "));
+      const updated = await dispatcher.updateStatus(executionId, taskId, status as import("../domain/types.js").TaskStatus, result.join(" "));
       await dispatcher.refreshExecution(updated.executionId);
       if (updated.claimedBy && ["completed", "blocked", "cancelled", "running"].includes(status!)) await runtime.updateSessionStatus(updated.claimedBy, status as import("../domain/types.js").AgentSession["status"]);
       console.log(JSON.stringify(updated, null, 2)); return;
     }
     if (subcommand === "review") {
-      const [_, taskId, verdict, ...evidence] = args;
-      if (!taskId || !["pass", "fail"].includes(verdict ?? "") || !evidence.join(" ").trim()) throw new Error('Uso: noventa task review <FIXER-TASK-ID> <pass|fail> "<evidência ou achados>"');
-      const result = await dispatcher.recordFixerReview(taskId, verdict as "pass" | "fail", evidence.join(" "));
+      const [_, executionId, taskId, verdict, ...evidence] = args;
+      if (!executionId || !taskId || !["pass", "fail"].includes(verdict ?? "") || !evidence.join(" ").trim()) throw new Error('Uso: noventa task review <EXECUTION-ID> <FIXER-TASK-ID> <pass|fail> "<evidência ou achados>"');
+      const result = await dispatcher.recordFixerReview(executionId, taskId, verdict as "pass" | "fail", evidence.join(" "));
       if (verdict === "fail") {
         const recipient = result.correction ? "builder" : "planner";
         const content = result.correction
@@ -164,12 +164,12 @@ async function main(): Promise<void> {
       console.log(JSON.stringify(result, null, 2)); return;
     }
     if (subcommand === "decision") {
-      const taskId = args[1]; const decision = args.slice(2).join(" ");
-      if (!taskId || !decision.trim()) throw new Error('Uso: noventa task decision <DESIGNER-TASK-ID> "<decisão humana>"');
-      const current = await dispatcher.getTask(taskId);
+      const executionId = args[1]; const taskId = args[2]; const decision = args.slice(3).join(" ");
+      if (!executionId || !taskId || !decision.trim()) throw new Error('Uso: noventa task decision <EXECUTION-ID> <DESIGNER-TASK-ID> "<decisão humana>"');
+      const current = await dispatcher.getTask(executionId, taskId);
       if (!current || current.assignedTo !== "designer" || current.kind !== "architecture-review" || current.status !== "blocked") throw new Error("Só é possível registrar uma decisão em um checkpoint Designer bloqueado.");
       const message = await hub.send({ executionId: current.executionId, taskId, from: "user", to: "designer", type: "human_decision", content: decision.trim(), artifactRefs: [taskId] });
-      const resolved = await dispatcher.recordHumanDecision(taskId, decision);
+      const resolved = await dispatcher.recordHumanDecision(executionId, taskId, decision);
       await dispatcher.refreshExecution(resolved.executionId);
       if (resolved.claimedBy) await runtime.updateSessionStatus(resolved.claimedBy, "completed");
       console.log(JSON.stringify({ task: resolved, decisionMessage: message }, null, 2)); return;

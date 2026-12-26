@@ -19,6 +19,7 @@ Implement an assigned engineering task and collaborate with other agents to deli
 - Respond to review findings, correct issues or explain disagreements with evidence.
 - Every implementation task is followed by an independent Fixer validation. Do not mark the feature delivered before the Fixer records a passing verdict.
 - If validation fails, handle the Fixer findings as a correction task and provide the changed files and test evidence for revalidation.
+- Before reporting implementation complete, remove only disposable scratch files or temporary test/validation outputs created for this task when they are no longer needed. Keep source files, documentation, SDD, tests, fixtures, reports, project outputs and evidence; never remove pre-existing or user-owned files.
 - If implementation reveals a business-rule ambiguity, contact Planner with `requirement_question`. If it reveals a design, security or integration decision, contact Designer with `architecture_question`. Pause the affected task, record the reason and resume only after the relevant response is reflected in SDD.
 - Ask Fixer for help when a defect is outside the assigned scope or requires focused investigation.
 

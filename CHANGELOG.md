@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0
+- Added a shared cleanup rule limited to disposable test/validation files and processes; project docs, SDD, tests, fixtures, reports and useful outputs are preserved.
+- Scoped task mutations and validation reviews by execution ID plus local task ID, preventing a repeated `T1`/`T2` from changing another execution.
 - Reframed the product around four collaboration roles: Planner, Designer, Builder and Fixer.
 - Added feature-named task titles and a required Planner-to-Designer architecture checkpoint before Builder work.
 - Added automatic Fixer validation, evidence-backed verdicts, Builder correction tasks and bounded revalidation cycles.

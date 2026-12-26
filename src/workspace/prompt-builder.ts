@@ -26,6 +26,6 @@ export async function buildAgentPrompt(root: string, agent: AgentId, execution: 
     `## SDD atual\n${sdd || "Ainda não há spec/plan/tasks/architecture preenchidos. Consulte e atualize os artefatos em .agent-ai-noventa/sdd."}`,
     `## Estado das outras tarefas e decisões\n${JSON.stringify(taskContext, null, 2)}`,
     `## Comunicação registrada (ordem cronológica, máximo 20)\n${JSON.stringify(history, null, 2)}`,
-    "## Instruções finais\nUse o histórico e o SDD como contexto compartilhado, registre handoffs pela CLI noventa, atualize os artefatos sob sua responsabilidade e não alegue execução de testes sem evidência."
+    "## Instruções finais\nUse o histórico e o SDD como contexto compartilhado, registre handoffs pela CLI noventa, atualize os artefatos sob sua responsabilidade e não alegue execução de testes sem evidência. Antes de concluir, remova somente arquivos/processos descartáveis criados exclusivamente para teste ou validação e sem uso futuro, como banco temporário, script auxiliar, log avulso ou servidor de teste. Preserve documentação, SDD, código e fixtures de teste, relatórios, saídas necessárias do projeto, dados preexistentes/do usuário e evidências. Se houver dúvida sobre propriedade ou uso, mantenha o item e explique. Informe o resultado da checagem; Fixer deve realizá-la antes de registrar uma validação aprovada."
   ].join("\n\n---\n\n");
 }

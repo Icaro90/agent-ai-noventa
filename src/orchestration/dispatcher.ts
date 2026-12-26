@@ -28,7 +28,7 @@ export class AgentDispatcher {
       const rootTaskId = task.reviewOfTaskId ?? task.id;
       await this.persistTask(executionId, {
         title: `Validar implementação: ${task.title}`,
-        description: `Testar e validar independentemente a tarefa ${task.id} (${task.title}) contra os critérios de aceite. Registrar comandos e evidências. Se falhar, usar noventa task review ${task.id} fail "<achados com evidência>" para devolver a correção ao Builder.`,
+        description: `Testar e validar independentemente a tarefa ${task.id} (${task.title}) contra os critérios de aceite. Registrar comandos e evidências. Se falhar, usar noventa task review ${executionId} ${task.id} fail "<achados com evidência>" para devolver a correção ao Builder.`,
         assignedTo: "fixer", dependsOn: [task.id], files: task.files, kind: "validation", featureName: task.featureName, reviewOfTaskId: rootTaskId, correctionCycle: task.correctionCycle ?? 0
       });
     }
@@ -52,12 +52,12 @@ export class AgentDispatcher {
     return task;
   }
   async listTasks(executionId: string): Promise<AgentTask[]> { return (await this.tasks.read()).filter(task => task.executionId === executionId); }
-  async getTask(id: string): Promise<AgentTask | undefined> { return (await this.tasks.read()).find(item => item.id === id); }
+  async getTask(executionId: string, taskId: string): Promise<AgentTask | undefined> { return (await this.tasks.read()).find(item => item.executionId === executionId && item.id === taskId); }
   async listExecutions(): Promise<TaskExecution[]> { return this.executions.read(); }
   async getExecution(id: string): Promise<TaskExecution | undefined> { return (await this.executions.read()).find(item => item.id === id); }
-  async claim(taskId: string, sessionId: string): Promise<AgentTask> {
+  async claim(executionId: string, taskId: string, sessionId: string): Promise<AgentTask> {
     const claimed = await this.tasks.update(items => {
-      const index = items.findIndex(item => item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${taskId}`);
+      const index = items.findIndex(item => item.executionId === executionId && item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
       const task = items[index]!; const siblings = items.filter(item => item.executionId === task.executionId);
       if (task.status !== "ready" && task.status !== "pending") throw new Error(`Tarefa não pode ser reivindicada no estado ${task.status}.`);
       const unresolved = task.dependsOn.filter(dep => siblings.find(item => item.id === dep)?.status !== "completed");
@@ -79,35 +79,40 @@ export class AgentDispatcher {
     await this.executions.update(items => ({ value: items.map(item => item.id === claimed.executionId ? { ...item, status: "active", updatedAt: new Date().toISOString() } : item), result: undefined }));
     return claimed;
   }
-  async updateStatus(taskId: string, status: TaskStatus, result?: string): Promise<AgentTask> {
+  async updateStatus(executionId: string, taskId: string, status: TaskStatus, result?: string): Promise<AgentTask> {
     return this.tasks.update(items => {
-      const index = items.findIndex(item => item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${taskId}`);
+      const index = items.findIndex(item => item.executionId === executionId && item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
       const updated = { ...items[index]!, status, result, updatedAt: new Date().toISOString() };
       const next = [...items]; next[index] = updated;
-      for (let i = 0; i < next.length; i++) { const item = next[i]!; if (item.executionId === updated.executionId && item.status === "pending" && item.dependsOn.every(dep => next.find(candidate => candidate.id === dep)?.status === "completed")) next[i] = { ...item, status: "ready", updatedAt: new Date().toISOString() }; }
+      for (let i = 0; i < next.length; i++) {
+        const item = next[i]!;
+        if (item.executionId === executionId && item.status === "pending" && item.dependsOn.every(dep => next.find(candidate => candidate.executionId === executionId && candidate.id === dep)?.status === "completed")) {
+          next[i] = { ...item, status: "ready", updatedAt: new Date().toISOString() };
+        }
+      }
       return { value: next, result: updated };
     });
   }
-  async recordFixerReview(taskId: string, verdict: ReviewVerdict, evidence: string): Promise<{ review: AgentTask; correction?: AgentTask; revalidation?: AgentTask; escalated: boolean }> {
+  async recordFixerReview(executionId: string, taskId: string, verdict: ReviewVerdict, evidence: string): Promise<{ review: AgentTask; correction?: AgentTask; revalidation?: AgentTask; escalated: boolean }> {
     if (!evidence.trim()) throw new Error("O Fixer deve registrar evidências para aprovar ou reprovar a tarefa.");
-    const task = (await this.tasks.read()).find(item => item.id === taskId);
+    const task = (await this.tasks.read()).find(item => item.executionId === executionId && item.id === taskId);
     if (!task) throw new Error(`Tarefa não encontrada: ${taskId}`);
     if (task.assignedTo !== "fixer" || task.kind !== "validation") throw new Error("O veredito só pode ser registrado em uma tarefa de validação atribuída ao Fixer.");
     if (task.status !== "running") throw new Error("O Fixer precisa reivindicar e executar a validação antes de registrar o veredito.");
     if (verdict === "pass") {
-      const review = await this.updateStatus(taskId, "completed", `APROVADO: ${evidence.trim()}`);
-      const withVerdict = await this.setReviewVerdict(review, "pass");
+      const review = await this.updateStatus(executionId, taskId, "completed", `APROVADO: ${evidence.trim()}`);
+      const withVerdict = await this.setReviewVerdict(executionId, review, "pass");
       return { review: withVerdict, escalated: false };
     }
 
     const cycle = task.correctionCycle ?? 0;
     if (cycle >= this.maxCorrectionCycles) {
-      const blocked = await this.updateStatus(taskId, "blocked", `LIMITE DE CORREÇÕES ATINGIDO (${this.maxCorrectionCycles}): ${evidence.trim()}`);
-      return { review: await this.setReviewVerdict(blocked, "fail"), escalated: true };
+      const blocked = await this.updateStatus(executionId, taskId, "blocked", `LIMITE DE CORREÇÕES ATINGIDO (${this.maxCorrectionCycles}): ${evidence.trim()}`);
+      return { review: await this.setReviewVerdict(executionId, blocked, "fail"), escalated: true };
     }
 
-    const failedReview = await this.updateStatus(taskId, "completed", `REPROVADO — correção ${cycle + 1}/${this.maxCorrectionCycles} solicitada: ${evidence.trim()}`);
-    const review = await this.setReviewVerdict(failedReview, "fail");
+    const failedReview = await this.updateStatus(executionId, taskId, "completed", `REPROVADO — correção ${cycle + 1}/${this.maxCorrectionCycles} solicitada: ${evidence.trim()}`);
+    const review = await this.setReviewVerdict(executionId, failedReview, "fail");
     const execution = await this.getExecution(task.executionId); if (!execution) throw new Error("Execução relacionada não encontrada.");
     const source = (await this.listTasks(task.executionId)).find(item => item.id === task.reviewOfTaskId);
     const correction = await this.addTask(task.executionId, {
@@ -118,14 +123,14 @@ export class AgentDispatcher {
     const revalidation = (await this.listTasks(task.executionId)).find(item => item.assignedTo === "fixer" && item.kind === "validation" && item.dependsOn.includes(correction.id));
     return { review, correction, revalidation, escalated: false };
   }
-  async recordHumanDecision(taskId: string, decision: string): Promise<AgentTask> {
+  async recordHumanDecision(executionId: string, taskId: string, decision: string): Promise<AgentTask> {
     if (!decision.trim()) throw new Error("Registre a decisão do usuário.");
-    const task = await this.getTask(taskId);
+    const task = await this.getTask(executionId, taskId);
     if (!task) throw new Error(`Tarefa não encontrada: ${taskId}`);
     if (task.assignedTo !== "designer" || task.kind !== "architecture-review" || task.status !== "blocked") throw new Error("A decisão humana só resolve um checkpoint Designer bloqueado.");
-    await this.updateStatus(taskId, "completed", `DECISÃO HUMANA: ${decision.trim()}`);
+    await this.updateStatus(executionId, taskId, "completed", `DECISÃO HUMANA: ${decision.trim()}`);
     return this.tasks.update(items => {
-      const index = items.findIndex(item => item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${taskId}`);
+      const index = items.findIndex(item => item.executionId === executionId && item.id === taskId); if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
       const updated = { ...items[index]!, humanDecision: decision.trim(), decisionRecordedAt: new Date().toISOString() };
       const next = [...items]; next[index] = updated; return { value: next, result: updated };
     });
@@ -135,9 +140,9 @@ export class AgentDispatcher {
     return this.executions.update(items => { const index = items.findIndex(item => item.id === executionId); if (index < 0) throw new Error("Execução não encontrada."); const updated = { ...items[index]!, status, updatedAt: new Date().toISOString() }; const next = [...items]; next[index] = updated; return { value: next, result: updated }; });
   }
   private modeFor(ids: string[], tasks: AgentTask[]): ExecutionMode { if (ids.length <= 1) return "single"; return tasks.some(t => t.dependsOn.length) ? "hybrid" : "parallel"; }
-  private async setReviewVerdict(task: AgentTask, reviewVerdict: ReviewVerdict): Promise<AgentTask> {
+  private async setReviewVerdict(executionId: string, task: AgentTask, reviewVerdict: ReviewVerdict): Promise<AgentTask> {
     return this.tasks.update(items => {
-      const index = items.findIndex(item => item.id === task.id); if (index < 0) throw new Error(`Tarefa não encontrada: ${task.id}`);
+      const index = items.findIndex(item => item.executionId === executionId && item.id === task.id); if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${task.id}`);
       const updated = { ...items[index]!, reviewVerdict }; const next = [...items]; next[index] = updated;
       return { value: next, result: updated };
     });
