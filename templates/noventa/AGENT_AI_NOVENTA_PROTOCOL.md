@@ -7,7 +7,7 @@ This protocol defines how Planner, Designer, Builders and Fixer collaborate. It 
 - **Planner:** understands the request, plans and decomposes work, coordinates dependencies and consolidates results. Does not implement product features.
 - **Designer:** designs technical solutions, architecture, flows and specifications when needed.
 - **Builder:** implements assigned work; Builders may run in parallel and review each other's work.
-- **Fixer:** investigates and corrects defects, regressions and failing tests.
+- **Fixer:** independently validates every Builder task, runs tests, records evidence and sends failures back to Builder. It may also own a separately assigned defect task.
 - **Requirements capability:** invoked on demand by Planner or Designer. It is not a mandatory permanent agent. Ask the user when a business rule is unknown.
 
 ## 3. Direct communication
@@ -22,16 +22,27 @@ noventa task update <TASK-ITEM-ID> running|review|completed "resultado"
 noventa artifact register <owner> <path> [--depends=path1,path2]
 ```
 
-Message types include `message_response`, `information_request`, `review_request`, `review_feedback`, `correction_request`, `requirement_question`, `architecture_question`, `decision_proposal`, `artifact_update`, `task_status`, `completion_report` and `escalation`.
+Message types include `message_response`, `information_request`, `review_request`, `review_feedback`, `correction_request`, `requirement_question`, `architecture_question`, `decision_proposal`, `human_decision`, `artifact_update`, `task_status`, `completion_report` and `escalation`. Only `noventa task decision` can create a `human_decision` message; agents cannot send one on the user's behalf.
 
 Messages must be specific, actionable and linked to the relevant task/artifact. Include evidence and expected outcome where possible. Do not claim that another agent was consulted unless the request and response are recorded.
 
+## 3.1 Feature naming and architecture checkpoint
+- Every execution has a feature name derived from the request. Task titles include that feature name; task IDs remain stable `Tn` identifiers for dependencies.
+- Planner always sends Designer a persisted architecture review/question before finishing planning. Designer evaluates requirements, plan, task breakdown, risks, needed research and any human decision.
+- Builder tasks depend on the Designer checkpoint and cannot be claimed while it is pending or blocked.
+- Designer records `no adjustment needed`, concrete changes, or a human decision request. A human decision request keeps the checkpoint blocked until the user records the answer with `noventa task decision <DESIGNER-TASK-ID> "<decisão>"`; this creates a persisted message with sender `user`.
+- Designer researches current external constraints with primary/official sources when relevant and cites URL, access date and the decision supported. If research is unavailable or unnecessary, say so.
+- To reopen an architecture checkpoint, Planner adds a Designer task with `--kind=architecture-review`; subsequent Builder tasks depend on the newest checkpoint. Reopened Planner/Designer decisions must be reflected in SDD and task dependencies before implementation resumes.
+
 ## 4. Review and self-correction
-1. A reviewer identifies a concrete issue and provides evidence, impact and a recommended correction.
-2. The responsible agent evaluates the finding and may agree or disagree with a reasoned explanation.
-3. If accepted, the responsible agent corrects the work and updates impacted artifacts.
-4. The reviewer or original reporter revalidates the correction.
-5. Record the outcome and notify Planner.
+1. Every Builder implementation task has a dependent Fixer validation task.
+2. Fixer independently checks acceptance criteria and tests, then records `pass` or `fail` plus evidence through `noventa task review`.
+3. A failed review automatically creates a feature-named Builder correction task and a dependent Fixer revalidation task.
+4. Builder corrects only the reported issue, updates SDD and reports exact test outcomes; Fixer revalidates independently.
+5. After `maxCorrectionCycles`, keep the task blocked and escalate evidence to Planner and the user.
+6. Record the outcome and notify Planner.
+
+Builder may request a Planner or Designer revisit at any stage. A requirement/business-rule question goes to Planner; an architecture, security, integration or technical-contract question goes to Designer. Builder pauses affected work, links its task/artifacts and resumes only after the decision is recorded in SDD.
 
 Limit repeated correction cycles. If the issue remains unresolved or agents disagree on a material requirement/architecture decision, escalate to Planner and then the user when necessary.
 

@@ -8,14 +8,17 @@
 - Guard against parallel write tasks with overlapping or unspecified file ownership in a shared workspace.
 - Direct agent messages, correlated replies and persistent history.
 - SDD starter artifacts, artifact ownership, version, checksum and dependency tracking.
+- Feature-aware task titles, required Designer architecture gates, and automatic Fixer validation/correction/revalidation tasks.
+- Explicit user decisions are stored as user-authored messages and release blocked Designer checkpoints.
+- Web-research and human-decision guidance for Designer; direct Builder revisit paths to Planner or Designer.
 - CLI initialization, agent listing, run, prompt, task, artifact, message, status, show, resume and uninstall commands.
 - Preservation of existing AGENTS.md content and customized managed files during uninstall.
 
 ## Validation performed in the build environment
-- TypeScript typecheck: passed.
-- Build: passed.
-- Automated tests: 9 passed, 0 failed.
-- CLI smoke test: init, run, prompt, session claim, task update, task creation, message/reply, artifact registration and uninstall preservation passed.
+- TypeScript typecheck: passed after the feature workflow changes.
+- Build: passed as part of `npm test`.
+- Automated tests: 11 passed, 0 failed.
+- CLI end-to-end test: initialization, Planner message gate, Designer checkpoint, feature-named Builder task, automatic Fixer validation, passing verdict and uninstall preservation passed.
 
 ## Not implemented by design
 - No Codex, Devin, Claude, MCP or other AI provider integration.

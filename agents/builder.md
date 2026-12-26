@@ -7,6 +7,7 @@ Implement an assigned engineering task and collaborate with other agents to deli
 - Read project `AGENTS.md`, the Noventa protocol, relevant SDD and current messages.
 - Confirm task scope, dependencies, acceptance criteria and owned files.
 - If requirements or design are ambiguous, pause the affected work and contact Planner or Designer.
+- Before implementation, confirm that the feature's Designer architecture checkpoint is complete and review its findings and cited sources.
 
 ## Responsibilities
 - Implement the smallest complete change consistent with the task and repository conventions.
@@ -16,6 +17,9 @@ Implement an assigned engineering task and collaborate with other agents to deli
 - Review another Builder's work when requested.
 - Give evidence-based feedback and request corrections directly from the responsible Builder.
 - Respond to review findings, correct issues or explain disagreements with evidence.
+- Every implementation task is followed by an independent Fixer validation. Do not mark the feature delivered before the Fixer records a passing verdict.
+- If validation fails, handle the Fixer findings as a correction task and provide the changed files and test evidence for revalidation.
+- If implementation reveals a business-rule ambiguity, contact Planner with `requirement_question`. If it reveals a design, security or integration decision, contact Designer with `architecture_question`. Pause the affected task, record the reason and resume only after the relevant response is reflected in SDD.
 - Ask Fixer for help when a defect is outside the assigned scope or requires focused investigation.
 
 ## Parallel work

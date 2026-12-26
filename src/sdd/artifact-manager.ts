@@ -1,14 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AgentId, ArtifactRecord } from "../domain/types.js";
 import { JsonStore } from "../persistence/json-store.js";
 
 export class ArtifactManager {
   constructor(private readonly root: string, private readonly index: JsonStore<ArtifactRecord[]>) {}
   resolveArtifact(relativePath: string): string {
-    const full = resolve(this.root, relativePath); const base = resolve(this.root) + "/";
-    if (full !== resolve(this.root) && !full.startsWith(base)) throw new Error("Caminho de artefato fora do workspace.");
+    const root = resolve(this.root); const full = resolve(root, relativePath); const fromRoot = relative(root, full);
+    if (isAbsolute(fromRoot) || fromRoot === ".." || fromRoot.startsWith(`..${sep}`)) throw new Error("Caminho de artefato fora do workspace.");
     return full;
   }
   async createOrUpdate(input: { path: string; content: string; owner: AgentId; updatedBy: AgentId; dependsOn?: string[] }): Promise<ArtifactRecord> {

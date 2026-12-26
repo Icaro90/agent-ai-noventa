@@ -57,20 +57,38 @@ Generate a Planner handoff prompt and a prepared local session record:
 noventa prompt <TASK-ID> planner
 ```
 
-The command returns a `SESSION-ID` and the prompt. After reviewing it, claim the task with `noventa task claim T1 <SESSION-ID>`.
+The execution stores a feature name from the request. Task IDs stay stable (`T1`, `T2`...), while task titles include the feature name.
 
-After the Planner decomposes the work, register independent tasks:
+Planner must create Builder tasks and send the architecture checkpoint to Designer before it can finish. The Designer checkpoint is created with the execution and blocks Builder work until it is completed:
 
 ```bash
-noventa task add <TASK-ID> builder "Implementar endpoints" "Criar endpoints REST de produtos" --depends T1 --files=src/products.ts
-noventa task add <TASK-ID> builder "Criar testes" "Criar testes unitários e de integração" --depends T1 --files=test/products.test.ts
-noventa task update T1 completed "Plano e decomposição concluídos"
+noventa prompt <TASK-ID> planner T1
+noventa task claim T1 <SESSION-ID>
+noventa task add <TASK-ID> builder "Implementar endpoints" "Criar endpoints REST de produtos" --files=src/products.ts
+noventa message send <TASK-ID> planner designer architecture_question "Revise o plano e indique ajustes, riscos ou decisões humanas de arquitetura."
+noventa task update T1 completed "Plano e tarefas nomeadas pela feature; revisão solicitada ao Designer."
+noventa prompt <TASK-ID> designer T2
+noventa task claim T2 <SESSION-ID>
+noventa task update T2 completed "Sem ajustes arquiteturais ou decisões humanas pendentes."
 noventa task list <TASK-ID>
-noventa task claim <TASK-ITEM-ID> <SESSION-ID>
-noventa prompt <TASK-ID> builder T2
+noventa prompt <TASK-ID> builder T3
+noventa task claim T3 <SESSION-ID>
+noventa task update T3 completed "Implementação entregue; testes executados pelo Builder."
 ```
 
-Use separate Codex Desktop conversations/sessions for independent Builder tasks. For parallel writers, prefer isolated worktrees/branches. If isolated workspaces are unavailable, assign non-overlapping files and do not allow simultaneous edits to shared files. The task dispatcher also rejects parallel Builder/Fixer writes when file ownership is missing or overlaps.
+Each Builder task automatically receives a dependent Fixer validation task. After the Builder reports completion, the Fixer runs tests independently and records a verdict:
+
+```bash
+noventa prompt <TASK-ID> fixer T4
+noventa task claim T4 <SESSION-ID>
+noventa task review T4 pass "<comando executado, resultado real e critérios de aceite verificados>"
+# on a failure, the command below creates a correction task for Builder and a Fixer revalidation task
+noventa task review T4 fail "Evidence: ...; expected: ...; actual: ..."
+```
+
+The default correction limit is three cycles. After the limit, the execution stays blocked and asks Planner/user to resolve it. If Designer needs a human choice, keep T2 blocked and record the user's answer with `noventa task decision T2 "<decisão>"`; the CLI stores it as a message from `user` and releases the Builder dependency. Builder can also request a Planner revisit for a business rule or a Designer revisit for architecture/security/integration decisions; affected work pauses until the decision is recorded. Planner reopens the Designer gate with `noventa task add <TASK-ID> designer "Revisar arquitetura da feature" "<questão e evidências>" --kind=architecture-review`; new Builder tasks wait on that latest gate.
+
+Use separate sessions for independent Builder tasks. For parallel writers, prefer isolated worktrees/branches. If isolated workspaces are unavailable, assign non-overlapping files and do not allow simultaneous edits to shared files. The dispatcher also rejects parallel writes when file ownership is missing or overlaps.
 
 ## Agent communication
 
@@ -91,10 +109,12 @@ noventa run "<solicitação>"
 noventa status
 noventa show <TASK-ID>
 noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID]
-noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts]
+noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--kind architecture-review]
 noventa task list <TASK-ID>
 noventa task claim <TASK-ITEM-ID> <SESSION-ID>
 noventa task update <TASK-ITEM-ID> <status> "<resultado>"
+noventa task decision <DESIGNER-TASK-ID> "<decisão humana>"
+noventa task review <FIXER-TASK-ID> <pass|fail> "<evidência ou achados>"
 noventa artifact register <owner> <path> [--depends=path1,path2]
 noventa artifact list
 noventa message send <TASK-ID> <from> <to> <type> "<mensagem>"
@@ -121,6 +141,7 @@ Artifacts are created on demand. Planner owns planning artifacts; Designer owns 
 - Parallel writes require isolated workspaces or explicit non-overlapping file ownership.
 - JSON persistence is intended for a local single-process workspace; it is not a distributed database.
 - The current CLI prepares prompts and records collaboration state. It does not run an AI model or provide autonomous background agents.
+- Designer handoffs require current web research with official/primary sources when external versions, standards, security or integration constraints materially affect the decision. Sources include URL and access date; lack of browsing is reported explicitly.
 - Tests validate the Noventa core only, not a future Codex Desktop or Devin CLI integration.
 
 ## Tests

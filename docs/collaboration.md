@@ -2,6 +2,10 @@
 
 Planner, Designer, Builder and Fixer are the only permanent roles. Requirements analysis is invoked when needed by Planner or Designer.
 
-Agents communicate directly through the shared message contract. Planner coordinates but is not a message broker. Builders may work in parallel, review each other's output, request corrections and revalidate fixes. Any agent may request review of a requirement, specification, plan, architecture decision or implementation.
+Every execution has a feature label. Task titles include the label, while `Tn` IDs remain stable for dependencies. Each run creates a Planner task and a dependent Designer architecture checkpoint. Before Planner completes, it must persist a review request to Designer through the Communication Hub. Builder tasks depend on the checkpoint and remain unavailable until Designer completes it.
 
-A review cycle must include evidence, an explicit response, correction where accepted, and revalidation. Disagreements that cannot be resolved with evidence are escalated to Planner and then to the user when they involve unknown business behavior or material decisions.
+Designer reports whether changes or human decisions are needed. A blocked human decision is recorded with `noventa task decision <DESIGNER-TASK-ID> "<decisão>"`, which stores the sender as `user` before unblocking dependent tasks. For material current-state constraints, Designer researches official documentation, standards or other primary sources and records URL, access date and how each source informs the decision. If browsing is unavailable, the report says so.
+
+Every Builder task creates a dependent Fixer validation task. Fixer runs relevant tests and checks acceptance criteria independently, then records an evidence-backed pass or fail. A fail automatically creates a Builder correction task and a new Fixer revalidation task. `maxCorrectionCycles` bounds the loop; exhaustion leaves the execution blocked for Planner and human intervention.
+
+Builder can directly ask Planner about business rules or Designer about architecture, security, integration or technical contracts. The affected task pauses; Planner/Designer update SDD and register the follow-up task before Builder resumes. A message from an agent is never human approval.

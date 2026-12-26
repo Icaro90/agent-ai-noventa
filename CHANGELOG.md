@@ -2,6 +2,9 @@
 
 ## 1.0.0
 - Reframed the product around four collaboration roles: Planner, Designer, Builder and Fixer.
+- Added feature-named task titles and a required Planner-to-Designer architecture checkpoint before Builder work.
+- Added automatic Fixer validation, evidence-backed verdicts, Builder correction tasks and bounded revalidation cycles.
+- Added current-source web research guidance for Designer and persisted message/SDD context in agent prompts.
 - Requirements analysis is now an on-demand capability, not a permanent mandatory role.
 - Removed provider coupling from the active v1 CLI; no Codex, Devin, Claude or MCP integration is shipped in this release.
 - Added provider-neutral AgentRuntime contract and manual session handoff.
