@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0
+- Reframed the product around four collaboration roles: Planner, Designer, Builder and Fixer.
+- Requirements analysis is now an on-demand capability, not a permanent mandatory role.
+- Removed provider coupling from the active v1 CLI; no Codex, Devin, Claude or MCP integration is shipped in this release.
+- Added provider-neutral AgentRuntime contract and manual session handoff.
+- Added direct agent communication with persistent messages and replies.
+- Added task registration, dependency tracking and parallel task coordination.
+- Added SDD artifact ownership, versions, checksums and dependency references.
+- Added prompt generation for manually started agent sessions.
+- Added protocol guidance for cross-review, corrections, requirement re-evaluation and stale-artifact propagation.
+
+## 0.5.0
+- Previous Codex CLI-backed implementation retained as the baseline for the 1.0.0 redesign; see the prior release archive for its original provider-specific behavior.
