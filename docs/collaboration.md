@@ -8,6 +8,8 @@ Designer reports whether changes or human decisions are needed; the checkpoint d
 
 Every Builder task creates a dependent Fixer validation task. Fixer runs relevant tests and checks acceptance criteria independently, then records an evidence-backed pass or fail. A fail automatically creates a Builder correction task and a new Fixer revalidation task. `maxCorrectionCycles` bounds the loop; exhaustion leaves the execution blocked for Planner and human intervention.
 
+Builder tasks carry structured acceptance criteria and verification steps. Fixer inherits these fields. For code changes, Planner adds a final `branch-review` task assigned to Fixer and dependent on the implementation and per-task validation tasks. A failed branch review creates a Planner follow-up to decompose findings into Builder corrections; after those validations, Planner creates another branch review.
+
 Before completing a task, each agent removes only disposable files or processes it created solely for a test or validation and that no longer have a use. Fixer checks for temporary databases, scratch scripts, ad hoc logs, downloads and test servers before recording a pass. Agents preserve source code, documentation, SDD, test code and fixtures, reports, project outputs and evidence needed for review. If ownership or continued use is unclear, keep the item and report why it remains.
 
 For repository-changing work, Planner coordinates a dedicated `feature/<short-topic>` branch from the latest `main`, Conventional Commits, push and a PR targeting `main` after required reviews. The final summary includes the branch, commit, PR link and observed validation results. A PR is the default completion gate; merge still requires an explicit user request.
