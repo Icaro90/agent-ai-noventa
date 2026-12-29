@@ -29,7 +29,7 @@
 ## Validation performed in the build environment
 - TypeScript typecheck: passed.
 - TypeScript typecheck: passed after the current handoff and context changes.
-- Automated tests were not run for this change.
+- Build and automated tests: passed; 19 tests passed, 0 failed.
 
 ## Not implemented by design
 - No Codex, Devin, Claude, MCP or other AI provider integration.

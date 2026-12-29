@@ -15,7 +15,7 @@ test("skills are selected by role and task kind rather than loaded into every pr
   assert.deepEqual(fixer, ["systematic-debugging", "verification-before-completion", "code-review"]);
 
   const planner = applicableSkills("planner", task({ assignedTo: "planner", kind: "planning" })).map(skill => skill.id);
-  assert.deepEqual(planner, ["requirements-discovery", "writing-plans", "verification-before-completion"]);
+  assert.deepEqual(planner, ["requirements-discovery", "writing-plans", "verification-before-completion", "subagent-delegation"]);
 });
 
 test("parallel workspace skill is included only when multiple Builder tasks remain active", () => {
