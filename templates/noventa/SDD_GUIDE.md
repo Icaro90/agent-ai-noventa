@@ -9,6 +9,8 @@ SDD is the shared engineering memory of the squad. Documents are created on dema
 - `architecture.md`: components, responsibilities, contracts, data flows, integrations and trade-offs.
 - `adr/`: durable architectural decisions only, with context, alternatives, decision and consequences.
 - `reports/`: execution, review, defect or validation reports when useful.
+- `context-evidence/`: source references, workspace revision and direct/inferred labels used to inform planning. If a provider is connected later, also record provider/query and its observation revision.
+- `handoff-reports/`: structured reports returned by agents; treat them as reported evidence until commands and changes are independently checked.
 
 ## Ownership
 Planner owns planning artifacts; Designer owns architecture artifacts; Builder owns implementation-related technical artifacts; Fixer owns defect/root-cause artifacts. Ownership does not prevent review or proposed changes by other agents.

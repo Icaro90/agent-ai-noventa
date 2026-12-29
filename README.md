@@ -57,13 +57,19 @@ noventa run "Criar uma API de produtos"
 
 The command creates an execution and initial SDD artifacts under `.agent-ai-noventa/sdd/<TASK-ID>/`. It does not start an AI session.
 
-Generate a Planner handoff prompt and a prepared local session record:
+Prepare the first ready Planner handoff for the Codex primary session:
 
 ```bash
-noventa prompt <TASK-ID> planner
+noventa next <TASK-ID> --executor=codex-desktop --format=text
 ```
 
-`noventa prompt` selects skills from agent role, task kind and concurrent Builder work. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
+`noventa prompt` selects skills from agent role, task kind and concurrent Builder work. `noventa next <TASK-ID> --executor=codex-desktop` prepares the Planner handoff for a primary Codex session; later the Planner can use native subagents if its active session exposes that capability. `noventa next <TASK-ID> --executor=manual` selects the reusable manual fallback. `noventa next` prepares the first ready task without duplicating active sessions. After a task is completed, the CLI reports the next handoff command. Prompts are saved under `.agent-ai-noventa/sessions/` and can be reopened with `noventa handoff show <SESSION-ID>`. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
+
+The prompt asks the agent for a structured JSON report. Import it with `noventa handoff report <SESSION-ID> <report.json>`. Use `noventa handoff mark` to record delivery, waiting for input, failure or cancellation. Reports with blockers immediately pause the task, show an escalation action and mark attention required. `noventa resume` surfaces pending human questions and sessions idle for 30 minutes so the coordinator can check liveness; age alone does not cancel a session. A report records what the agent says; it does not replace Fixer validation.
+
+Every handoff now requires context evidence: source path and line/symbol when available, current Git revision, and a distinction between direct observation and inference. No Graphify, MCP or other project-context provider is connected. This gives the framework the evidence discipline discussed while leaving integrations for later.
+
+When the primary Planner session runs in Codex with native subagent delegation available, the included `subagent-delegation` skill tells Planner to stay as coordinator, persist tasks first and delegate eligible work to native subagents. If the active Codex surface does not expose delegation, it falls back to the saved manual handoff. Noventa's CLI itself does not launch Codex subagents. See [Codex execution setup](docs/codex-execution.md).
 
 The execution stores a feature name from the request. Task IDs stay stable (`T1`, `T2`...), while task titles include the feature name.
 
@@ -129,7 +135,12 @@ noventa agents
 noventa run "<solicitação>"
 noventa status
 noventa show <TASK-ID>
-noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID] [--workspace=path]
+noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID] [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json] [--new-attempt]
+noventa next <TASK-ID> [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json]
+noventa handoff show <SESSION-ID>
+noventa handoff mark <SESSION-ID> <handed-off|waiting-input|failed|cancelled>
+noventa handoff retry <SESSION-ID> "<motivo da retomada>"
+noventa handoff report <SESSION-ID> <report.json>
 noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--criteria=aceite1|aceite2] [--verify=comando1|comando2] [--kind branch-review]
 noventa task list <TASK-ID>
 noventa task claim <EXECUTION-ID> <TASK-ITEM-ID> <SESSION-ID>

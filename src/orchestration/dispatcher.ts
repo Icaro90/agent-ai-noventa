@@ -132,6 +132,17 @@ export class AgentDispatcher {
       return { value: next, result: updated };
     });
   }
+  async retryBlockedTask(executionId: string, taskId: string, reason: string): Promise<AgentTask> {
+    return this.tasks.update(items => {
+      const index = items.findIndex(item => item.executionId === executionId && item.id === taskId);
+      if (index < 0) throw new Error(`Tarefa não encontrada: ${executionId}/${taskId}`);
+      const current = items[index]!;
+      if (current.status !== "blocked") throw new Error("Somente uma tarefa bloqueada pode ser retomada após escalonamento.");
+      const updated: AgentTask = { ...current, status: "ready", claimedBy: undefined, result: `${current.result ?? ""}\n\nRetomada: ${reason}`.trim(), updatedAt: new Date().toISOString() };
+      const next = [...items]; next[index] = updated;
+      return { value: next, result: updated };
+    });
+  }
   async recordFixerReview(executionId: string, taskId: string, verdict: ReviewVerdict, evidence: string): Promise<{ review: AgentTask; correction?: AgentTask; revalidation?: AgentTask; escalated: boolean; branchReviewFailed?: boolean }> {
     if (!evidence.trim()) throw new Error("O Fixer deve registrar evidências para aprovar ou reprovar a tarefa.");
     const task = (await this.tasks.read()).find(item => item.executionId === executionId && item.id === taskId);
