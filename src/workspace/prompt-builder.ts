@@ -4,9 +4,9 @@ import type { AgentId, AgentMessage, AgentTask, TaskExecution } from "../domain/
 import { AGENTS } from "../agents/catalog.js";
 import { loadApplicableSkills } from "../skills/loader.js";
 
-export async function buildAgentPrompt(root: string, agent: AgentId, execution: TaskExecution, task: AgentTask, messages: AgentMessage[] = [], relatedTasks: AgentTask[] = [], workspace = root): Promise<string> {
+export async function buildAgentPrompt(root: string, agent: AgentId, execution: TaskExecution, task: AgentTask, messages: AgentMessage[] = [], relatedTasks: AgentTask[] = [], workspace = root, contextEvidence?: { provider: string; query: string; result: string; observedAt: string; projectRevision?: string }, executionProfile?: { id: string; instructions: string }): Promise<string> {
   const role = await readFile(join(root, ".agent-ai-noventa", "agents", `${agent}.md`), "utf8");
-  const skills = await loadApplicableSkills(root, agent, task, relatedTasks);
+  const skills = await loadApplicableSkills(root, agent, task, relatedTasks, Boolean(contextEvidence));
   const protocol = await readFile(join(root, ".agent-ai-noventa", "AGENT_AI_NOVENTA_PROTOCOL.md"), "utf8").catch(() => "Leia .agent-ai-noventa/AGENT_AI_NOVENTA_PROTOCOL.md no workspace.");
   const sddRoot = join(root, ".agent-ai-noventa", "sdd", execution.id);
   const sddFiles = ["spec.md", "plan.md", "tasks.md", "architecture.md"];
@@ -28,10 +28,13 @@ export async function buildAgentPrompt(root: string, agent: AgentId, execution: 
     `## Critérios de aceite\n${task.acceptanceCriteria?.map(item => `- ${item}`).join("\n") || "Nenhum critério estruturado foi registrado. Extraia os critérios da solicitação/SDD e avise Planner se faltar uma regra material."}`,
     `## Passos de verificação\n${task.verificationSteps?.map(item => `- ${item}`).join("\n") || "Nenhum comando foi prescrito. Escolha e registre a verificação relevante antes de concluir."}`,
     `## Workspace designado\n${workspace}\nFaça alterações e execute comandos neste workspace. Use o workspace de controle Noventa (${root}) somente para atualizar estado e comunicação CLI quando estiver em worktree separado.`,
+    `## Executor e estratégia de handoff\nPerfil: ${executionProfile?.id ?? "manual"}\n${executionProfile?.instructions ?? "Use handoffs manuais salvos; nenhuma sessão de agente foi iniciada pelo CLI."}`,
     `## Skills selecionadas\n${skills.map(skill => `### ${skill.id}\n${skill.description}\n\n${skill.instructions}`).join("\n\n")}`,
+    `## Evidência de contexto do projeto\n${contextEvidence ? `Provedor: ${contextEvidence.provider}\nConsulta: ${contextEvidence.query}\nObservada em: ${contextEvidence.observedAt}\nRevisão do workspace: ${contextEvidence.projectRevision ?? "não identificada"}\n\n${contextEvidence.result}\n\nTrate relações inferidas como hipóteses e confirme fatos relevantes nos arquivos atuais.` : "Nenhum provedor contextual opcional foi consultado neste handoff. Inspecione o workspace diretamente e registre evidência."}`,
     `## SDD atual\n${sdd || "Ainda não há spec/plan/tasks/architecture preenchidos. Consulte e atualize os artefatos em .agent-ai-noventa/sdd."}`,
     `## Estado das outras tarefas e decisões\n${JSON.stringify(taskContext, null, 2)}`,
     `## Comunicação registrada (ordem cronológica, máximo 20)\n${JSON.stringify(history, null, 2)}`,
+    `## Formato obrigatório de retorno\nAo finalizar, gere um JSON com summary, changedFiles[], acceptanceCriteria[] (cada item com criterion, status met|not-met|not-applicable e evidence), verifications[] (command, status passed|failed|not-run e output), updatedArtifacts[], blockers[] e nextAction. Salve em um arquivo e informe o caminho. O JSON registra seu relato; não substitui a verificação independente do Fixer.`,
     "## Instruções finais\nUse o histórico e o SDD como contexto compartilhado, registre handoffs pela CLI noventa, atualize os artefatos sob sua responsabilidade e não alegue execução de testes sem evidência. Antes de concluir, remova somente arquivos/processos descartáveis criados exclusivamente para teste ou validação e sem uso futuro, como banco temporário, script auxiliar, log avulso ou servidor de teste. Preserve documentação, SDD, código e fixtures de teste, relatórios, saídas necessárias do projeto, dados preexistentes/do usuário e evidências. Se houver dúvida sobre propriedade ou uso, mantenha o item e explique. Informe o resultado da checagem; Fixer deve realizá-la antes de registrar uma validação aprovada."
   ].join("\n\n---\n\n");
 }

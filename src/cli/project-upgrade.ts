@@ -2,7 +2,7 @@ import { lstat, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promi
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
-const managedStaticFiles = ["config.json", "AGENT_AI_NOVENTA_PROTOCOL.md", "sdd/SDD_GUIDE.md", "context/project-context.md"];
+const managedStaticFiles = ["config.json", "AGENT_AI_NOVENTA_PROTOCOL.md", "sdd/SDD_GUIDE.md", "HANDOFF_REPORT.schema.json", "context/project-context.md"];
 
 export interface ProjectUpgradeReport {
   updated: string[];

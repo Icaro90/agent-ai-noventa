@@ -29,8 +29,21 @@ export interface ArtifactRecord {
 }
 export interface AgentSession {
   id: string; executionId: string; taskId: string; agent: AgentId;
-  status: "prepared" | "running" | "completed" | "blocked" | "cancelled";
+  status: "prepared" | "handed-off" | "running" | "waiting-input" | "completed" | "blocked" | "cancelled" | "failed";
   createdAt: string; updatedAt: string; workspace: string;
+  attempt: number;
+  promptPath?: string;
+  contextEvidence?: { provider: string; query: string; result: string; observedAt: string; projectRevision?: string };
+  report?: AgentHandoffReport;
+}
+export interface AgentHandoffReport {
+  summary: string;
+  changedFiles: string[];
+  acceptanceCriteria: Array<{ criterion: string; status: "met" | "not-met" | "not-applicable"; evidence: string }>;
+  verifications: Array<{ command: string; status: "passed" | "failed" | "not-run"; output: string }>;
+  updatedArtifacts: string[];
+  blockers: string[];
+  nextAction: string;
 }
 export interface ProjectConfig {
   version: "1.0.0";

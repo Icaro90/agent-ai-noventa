@@ -22,10 +22,14 @@
 - Builder tasks can carry structured acceptance criteria and verification commands; Fixer validation inherits them.
 - Code changes can require an independent Fixer branch review, with failed findings routed back through Planner before correction and re-review.
 - Prompt sessions can record a separately prepared workspace path; Noventa does not create or launch worktrees.
+- Manual handoffs save prompts, track retries and explicit delivery/waiting/failure states, accept structured JSON reports and point to the next ready task.
+- Planner prompts include a provider-neutral procedure for using host-native subagents when available; the Noventa CLI does not itself launch them.
+- Graphify is an opt-in local project-context adapter whose output and Git revision are retained in session state and SDD evidence.
 
 ## Validation performed in the build environment
 - TypeScript typecheck: passed.
-- Build and automated tests: passed; 19 tests passed, 0 failed.
+- TypeScript typecheck: passed after the current handoff and context changes.
+- Automated tests were not run for this change.
 
 ## Not implemented by design
 - No Codex, Devin, Claude, MCP or other AI provider integration.
