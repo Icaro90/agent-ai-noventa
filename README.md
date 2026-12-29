@@ -14,6 +14,9 @@ Agent AI Noventa is a lightweight, provider-independent collaboration core with 
 - SDD artifact manager with ownership, versions, checksums and dependency references.
 - Provider-neutral `AgentRuntime` contract and local manual handoff runtime.
 - Prompt generation for an agent/task so sessions can be started manually in an AI coding desktop environment.
+- Provider-neutral skills for discovery, planning, TDD, debugging, verification, branch review and parallel-workspace coordination, selected by task/role when prompts are built.
+- Structured task acceptance criteria and verification steps, inherited by automatic Fixer validation tasks.
+- Independent final Fixer branch review for code changes.
 - JSON/Markdown persistence; no database or message broker.
 
 ## Explicitly not included
@@ -42,7 +45,7 @@ noventa init
 noventa upgrade
 ```
 
-This creates `.agent-ai-noventa/` with agent instructions, the shared protocol, SDD guide and local state. If `AGENTS.md` already exists, Noventa appends a clearly marked instruction section without replacing existing content.
+This creates `.agent-ai-noventa/` with agent instructions, selected skill files, the shared protocol, SDD guide and local state. If `AGENTS.md` already exists, Noventa appends a clearly marked instruction section without replacing existing content.
 
 Use `noventa upgrade` to refresh managed files from the installed package. Files unchanged since the recorded manifest are updated; customized or unverifiable files are preserved and reported.
 
@@ -60,6 +63,8 @@ Generate a Planner handoff prompt and a prepared local session record:
 noventa prompt <TASK-ID> planner
 ```
 
+`noventa prompt` selects skills from agent role, task kind and concurrent Builder work. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
+
 The execution stores a feature name from the request. Task IDs stay stable (`T1`, `T2`...), while task titles include the feature name.
 
 Planner must create Builder tasks and send the architecture checkpoint to Designer before it can finish. The Designer checkpoint is created with the execution and blocks Builder work until it is completed:
@@ -67,7 +72,7 @@ Planner must create Builder tasks and send the architecture checkpoint to Design
 ```bash
 noventa prompt <TASK-ID> planner T1
 noventa task claim <EXECUTION-ID> T1 <SESSION-ID>
-noventa task add <TASK-ID> builder "Implementar endpoints" "Criar endpoints REST de produtos" --files=src/products.ts
+noventa task add <TASK-ID> builder "Implementar endpoints" "Criar endpoints REST de produtos" --files=src/products.ts "--criteria=Lista pedidos autenticados|Não expõe pedidos de outras contas" "--verify=npm test|npm run build"
 noventa message send <TASK-ID> planner designer architecture_question "Revise o plano e indique ajustes, riscos ou decisões humanas de arquitetura."
 noventa task update <EXECUTION-ID> T1 completed "Plano e tarefas nomeadas pela feature; revisão solicitada ao Designer."
 noventa prompt <TASK-ID> designer T2
@@ -88,6 +93,17 @@ noventa task review <EXECUTION-ID> T4 pass "<comando executado, resultado real e
 # on a failure, the command below creates a correction task for Builder and a Fixer revalidation task
 noventa task review <EXECUTION-ID> T4 fail "Evidence: ...; expected: ...; actual: ..."
 ```
+
+After implementation and per-task Fixer validation pass, Planner adds one final branch review for code changes. Its dependencies include the Builder tasks and their Fixer validation tasks:
+
+```bash
+noventa task add <TASK-ID> fixer "Revisar branch integrada" "Comparar diff, plano, critérios e evidências" --kind=branch-review --depends=T3,T4 "--criteria=Todos os critérios foram atendidos|Não há regressões introduzidas" "--verify=git diff --check|npm test"
+noventa prompt <TASK-ID> fixer T5
+noventa task claim <EXECUTION-ID> T5 <SESSION-ID>
+noventa task review <EXECUTION-ID> T5 pass "Diff e critérios revisados; comandos observados e aprovados."
+```
+
+A falha na revisão final cria uma tarefa Planner para decompor os achados em correções. Depois das correções e validações, Planner cria uma nova revisão final.
 
 The default correction limit is three cycles. After the limit, the execution stays blocked and asks Planner to assess whether user input is needed. The Designer checkpoint does not always ask you a question: agents should resolve routine choices from requirements and evidence. Planner owns business rules, scope, priorities and acceptance; Designer owns architecture, security, integration and technical contracts. Builder and Fixer route questions to the relevant role, which decides whether you need to choose.
 
@@ -113,8 +129,8 @@ noventa agents
 noventa run "<solicitação>"
 noventa status
 noventa show <TASK-ID>
-noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID]
-noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--kind architecture-review]
+noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID] [--workspace=path]
+noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--criteria=aceite1|aceite2] [--verify=comando1|comando2] [--kind branch-review]
 noventa task list <TASK-ID>
 noventa task claim <EXECUTION-ID> <TASK-ITEM-ID> <SESSION-ID>
 noventa task update <EXECUTION-ID> <TASK-ITEM-ID> <status> "<resultado>"

@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AgentId, AgentMessage, AgentTask, TaskExecution } from "../domain/types.js";
 import { AGENTS } from "../agents/catalog.js";
+import { loadApplicableSkills } from "../skills/loader.js";
 
-export async function buildAgentPrompt(root: string, agent: AgentId, execution: TaskExecution, task: AgentTask, messages: AgentMessage[] = [], relatedTasks: AgentTask[] = []): Promise<string> {
+export async function buildAgentPrompt(root: string, agent: AgentId, execution: TaskExecution, task: AgentTask, messages: AgentMessage[] = [], relatedTasks: AgentTask[] = [], workspace = root): Promise<string> {
   const role = await readFile(join(root, ".agent-ai-noventa", "agents", `${agent}.md`), "utf8");
+  const skills = await loadApplicableSkills(root, agent, task, relatedTasks);
   const protocol = await readFile(join(root, ".agent-ai-noventa", "AGENT_AI_NOVENTA_PROTOCOL.md"), "utf8").catch(() => "Leia .agent-ai-noventa/AGENT_AI_NOVENTA_PROTOCOL.md no workspace.");
   const sddRoot = join(root, ".agent-ai-noventa", "sdd", execution.id);
   const sddFiles = ["spec.md", "plan.md", "tasks.md", "architecture.md"];
@@ -13,7 +15,7 @@ export async function buildAgentPrompt(root: string, agent: AgentId, execution: 
     return content ? `### ${name}\n${content}` : "";
   }))).filter(Boolean).join("\n\n");
   const history = messages.filter(message => message.executionId === execution.id).slice(-20).map(message => ({ id: message.id, from: message.from, to: message.to, type: message.type, content: message.content, status: message.status, correlationId: message.correlationId, responseTo: message.responseTo, response: message.response, artifactRefs: message.artifactRefs, createdAt: message.createdAt }));
-  const taskContext = relatedTasks.filter(item => item.executionId === execution.id && item.id !== task.id).map(item => ({ id: item.id, featureName: item.featureName, title: item.title, assignedTo: item.assignedTo, kind: item.kind, status: item.status, dependsOn: item.dependsOn, result: item.result, reviewVerdict: item.reviewVerdict, humanDecision: item.humanDecision }));
+  const taskContext = relatedTasks.filter(item => item.executionId === execution.id && item.id !== task.id).map(item => ({ id: item.id, featureName: item.featureName, title: item.title, assignedTo: item.assignedTo, kind: item.kind, status: item.status, dependsOn: item.dependsOn, files: item.files, acceptanceCriteria: item.acceptanceCriteria ?? [], verificationSteps: item.verificationSteps ?? [], result: item.result, reviewVerdict: item.reviewVerdict, humanDecision: item.humanDecision }));
   return [
     `# Agent AI Noventa — ${AGENTS[agent].title}`,
     role,
@@ -23,6 +25,10 @@ export async function buildAgentPrompt(root: string, agent: AgentId, execution: 
     `## Tarefa\n${task.id} — ${task.title}\n\n${task.description}`,
     `## Dependências\n${task.dependsOn.join(", ") || "Nenhuma"}`,
     `## Arquivos sob responsabilidade\n${task.files.join("\n") || "Defina antes de escrever; evite sobreposição com outras sessões."}`,
+    `## Critérios de aceite\n${task.acceptanceCriteria?.map(item => `- ${item}`).join("\n") || "Nenhum critério estruturado foi registrado. Extraia os critérios da solicitação/SDD e avise Planner se faltar uma regra material."}`,
+    `## Passos de verificação\n${task.verificationSteps?.map(item => `- ${item}`).join("\n") || "Nenhum comando foi prescrito. Escolha e registre a verificação relevante antes de concluir."}`,
+    `## Workspace designado\n${workspace}\nFaça alterações e execute comandos neste workspace. Use o workspace de controle Noventa (${root}) somente para atualizar estado e comunicação CLI quando estiver em worktree separado.`,
+    `## Skills selecionadas\n${skills.map(skill => `### ${skill.id}\n${skill.description}\n\n${skill.instructions}`).join("\n\n")}`,
     `## SDD atual\n${sdd || "Ainda não há spec/plan/tasks/architecture preenchidos. Consulte e atualize os artefatos em .agent-ai-noventa/sdd."}`,
     `## Estado das outras tarefas e decisões\n${JSON.stringify(taskContext, null, 2)}`,
     `## Comunicação registrada (ordem cronológica, máximo 20)\n${JSON.stringify(history, null, 2)}`,

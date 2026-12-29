@@ -6,3 +6,5 @@ export * from "./orchestration/dispatcher.js";
 export * from "./sdd/artifact-manager.js";
 export * from "./runtime/agent-runtime.js";
 export * from "./workspace/prompt-builder.js";
+export * from "./skills/catalog.js";
+export * from "./skills/loader.js";
