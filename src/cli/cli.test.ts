@@ -139,3 +139,29 @@ test("CLI scopes updates by execution when task IDs repeat", async () => {
     assert.equal(oldTasks.find(task => task.id === "T2")?.status, "ready");
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test("a handoff report with a human blocker immediately exposes the Planner escalation", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "noventa-handoff-blocker-"));
+  try {
+    run(dir, "init");
+    const created = JSON.parse(run(dir, "run", "Definir retenção de dados")) as { execution: { id: string } };
+    const prepared = JSON.parse(run(dir, "prompt", created.execution.id, "planner", "T1")) as { session: { id: string } };
+    taskRun(dir, "claim", created.execution.id, "T1", prepared.session.id);
+    const reportPath = join(dir, "agent-report.json");
+    await writeFile(reportPath, JSON.stringify({
+      summary: "O planejamento foi pausado por uma regra de negócio não definida.",
+      changedFiles: [], contextEvidence: [],
+      acceptanceCriteria: [], verifications: [], updatedArtifacts: [], blockers: ["Qual é o prazo de retenção dos registros?"], humanDecisionRequired: true,
+      nextAction: "Aguardar decisão do usuário antes de planejar a persistência."
+    }));
+    const imported = JSON.parse(run(dir, "handoff", "report", prepared.session.id, reportPath)) as { status: string; requiresImmediateAttention: boolean; escalation: { command: string } };
+    assert.equal(imported.status, "waiting-input");
+    assert.equal(imported.requiresImmediateAttention, true);
+    assert.match(imported.escalation.command, /noventa task ask/);
+    const asked = JSON.parse(taskRun(dir, "ask", created.execution.id, "T1", "Qual é o prazo de retenção? Recomendo 30 dias para limitar armazenamento.")) as { pendingHumanQuestion: { status: string } };
+    assert.equal(asked.pendingHumanQuestion.status, "pending");
+    const resumed = JSON.parse(run(dir, "resume", created.execution.id)) as { requiresImmediateAttention: boolean; pendingHumanQuestions: Array<unknown> };
+    assert.equal(resumed.requiresImmediateAttention, true);
+    assert.equal(resumed.pendingHumanQuestions.length, 1);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

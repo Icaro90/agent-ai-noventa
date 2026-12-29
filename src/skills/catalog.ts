@@ -25,11 +25,11 @@ export const SKILLS: SkillDefinition[] = [
   { id: "verification-before-completion", appliesTo: ["planner", "designer", "builder", "fixer"], description: "Run the relevant command and inspect its output before claiming a task or check passed." },
   { id: "code-review", appliesTo: ["fixer"], description: "Review the integrated branch against its plan and acceptance criteria, report evidence-backed findings, and do not modify the implementation." },
   { id: "parallel-workspaces", appliesTo: ["planner", "builder"], description: "Plan non-overlapping ownership and use isolated workspaces when the execution environment supports them." },
-  { id: "project-context", appliesTo: ["planner", "designer", "builder", "fixer"], description: "Use optional project-context evidence with source, revision and confidence awareness; verify inferred or stale relationships in current files." },
+  { id: "project-context", appliesTo: ["planner", "designer", "builder", "fixer"], description: "Ground project claims in current source references, record the workspace revision, and distinguish direct observations from inferences." },
   { id: "subagent-delegation", appliesTo: ["planner"], description: "Keep the Planner session as coordinator and use native subagent delegation when the execution environment provides it; otherwise prepare manual handoffs." }
 ];
 
-export function applicableSkills(agent: AgentId, task: AgentTask, relatedTasks: AgentTask[] = [], hasProjectContext = false): SkillDefinition[] {
+export function applicableSkills(agent: AgentId, task: AgentTask, relatedTasks: AgentTask[] = []): SkillDefinition[] {
   const ids = new Set<SkillId>(["verification-before-completion"]);
   if (agent === "planner") ids.add("requirements-discovery").add("writing-plans");
   if (agent === "planner") ids.add("subagent-delegation");
@@ -37,7 +37,7 @@ export function applicableSkills(agent: AgentId, task: AgentTask, relatedTasks: 
   if (agent === "builder" && ["implementation", "correction", "repair"].includes(task.kind ?? "")) ids.add("test-driven-development");
   if ((agent === "builder" && ["correction", "repair"].includes(task.kind ?? "")) || (agent === "fixer" && ["validation", "branch-review", "repair"].includes(task.kind ?? ""))) ids.add("systematic-debugging");
   if (agent === "fixer" && task.kind === "branch-review") ids.add("code-review");
-  if (hasProjectContext) ids.add("project-context");
+  ids.add("project-context");
 
   const activeBuilderWork = [task, ...relatedTasks].filter(item => item.assignedTo === "builder" && ["implementation", "correction", "repair"].includes(item.kind ?? "") && !["completed", "cancelled"].includes(item.status));
   if (activeBuilderWork.length > 1 && (agent === "planner" || agent === "builder")) ids.add("parallel-workspaces");

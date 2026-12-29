@@ -24,4 +24,4 @@ If the desktop session only exposes separate threads, use those threads as manua
 2. Give the saved Planner prompt to the primary Codex session. Planner records the plan, asks Designer for the architecture checkpoint and registers Builder tasks before delegation.
 3. For each ready task, Planner creates a Noventa prompt/session, claims it and passes that bounded prompt and workspace to a native subagent.
 4. The subagent returns the structured report. Planner imports it with `noventa handoff report`, checks the changed files and command evidence, and updates task state.
-5. Planner routes material questions through Noventa and stops dependent work for human decisions. After Builder work, Planner dispatches Fixer validation; a report is not a passing verdict.
+5. Planner routes material questions through Noventa and stops dependent work for human decisions. A report with blockers is marked blocked and prints an immediate escalation; do not wait for the user to discover it in status. After Builder work, Planner dispatches Fixer validation; a report is not a passing verdict.

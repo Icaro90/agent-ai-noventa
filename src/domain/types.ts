@@ -33,16 +33,17 @@ export interface AgentSession {
   createdAt: string; updatedAt: string; workspace: string;
   attempt: number;
   promptPath?: string;
-  contextEvidence?: { provider: string; query: string; result: string; observedAt: string; projectRevision?: string };
   report?: AgentHandoffReport;
 }
 export interface AgentHandoffReport {
   summary: string;
   changedFiles: string[];
+  contextEvidence: Array<{ claim: string; source: string; sourceType: "direct" | "inferred"; confidence?: "high" | "medium" | "low" }>;
   acceptanceCriteria: Array<{ criterion: string; status: "met" | "not-met" | "not-applicable"; evidence: string }>;
   verifications: Array<{ command: string; status: "passed" | "failed" | "not-run"; output: string }>;
   updatedArtifacts: string[];
   blockers: string[];
+  humanDecisionRequired: boolean;
   nextAction: string;
 }
 export interface ProjectConfig {

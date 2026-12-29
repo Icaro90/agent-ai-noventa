@@ -9,4 +9,3 @@ export * from "./runtime/execution-profile.js";
 export * from "./workspace/prompt-builder.js";
 export * from "./skills/catalog.js";
 export * from "./skills/loader.js";
-export * from "./context/project-context.js";

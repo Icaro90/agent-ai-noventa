@@ -9,13 +9,13 @@ function task(overrides: Partial<AgentTask>): AgentTask {
 
 test("skills are selected by role and task kind rather than loaded into every prompt", () => {
   const builder = applicableSkills("builder", task({})).map(skill => skill.id);
-  assert.deepEqual(builder, ["test-driven-development", "verification-before-completion"]);
+  assert.deepEqual(builder, ["test-driven-development", "verification-before-completion", "project-context"]);
 
   const fixer = applicableSkills("fixer", task({ assignedTo: "fixer", kind: "branch-review" })).map(skill => skill.id);
-  assert.deepEqual(fixer, ["systematic-debugging", "verification-before-completion", "code-review"]);
+  assert.deepEqual(fixer, ["systematic-debugging", "verification-before-completion", "code-review", "project-context"]);
 
   const planner = applicableSkills("planner", task({ assignedTo: "planner", kind: "planning" })).map(skill => skill.id);
-  assert.deepEqual(planner, ["requirements-discovery", "writing-plans", "verification-before-completion", "subagent-delegation"]);
+  assert.deepEqual(planner, ["requirements-discovery", "writing-plans", "verification-before-completion", "project-context", "subagent-delegation"]);
 });
 
 test("parallel workspace skill is included only when multiple Builder tasks remain active", () => {
