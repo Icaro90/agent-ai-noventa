@@ -18,6 +18,7 @@ Agent AI Noventa is a lightweight, provider-independent collaboration core with 
 - Structured task acceptance criteria and verification steps, inherited by automatic Fixer validation tasks.
 - Independent final Fixer branch review for code changes.
 - JSON/Markdown persistence; no database or message broker.
+- Offline lexical project-context retrieval for handoffs, with source lines, workspace revision, persisted evidence and an opt-out switch.
 
 ## Explicitly not included
 
@@ -65,9 +66,11 @@ noventa next <TASK-ID> --executor=codex-desktop --format=text
 
 `noventa prompt` selects skills from agent role, task kind and concurrent Builder work. `noventa next <TASK-ID> --executor=codex-desktop` prepares the Planner handoff for a primary Codex session; later the Planner can use native subagents if its active session exposes that capability. `noventa next <TASK-ID> --executor=manual` selects the reusable manual fallback. `noventa next` prepares the first ready task without duplicating active sessions. After a task is completed, the CLI reports the next handoff command. Prompts are saved under `.agent-ai-noventa/sessions/` and can be reopened with `noventa handoff show <SESSION-ID>`. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
 
+By default, `noventa prompt` and `noventa next` scan eligible source and documentation files in the designated workspace and include up to 12 lexical excerpts in the handoff. Evidence is also saved under `.agent-ai-noventa/sdd/<TASK-ID>/context-evidence/`. Use `--context=none` to disable retrieval for a handoff. The initial provider is offline and deterministic; it does not use embeddings, a vector store or a model, and may miss synonyms or relationships outside the selected excerpts. Retrieved text is treated as untrusted data and must be checked against the current workspace.
+
 The prompt asks the agent for a structured JSON report. Import it with `noventa handoff report <SESSION-ID> <report.json>`. Use `noventa handoff mark` to record delivery, waiting for input, failure or cancellation. Reports with blockers immediately pause the task, show an escalation action and mark attention required. `noventa resume` surfaces pending human questions and sessions idle for 30 minutes so the coordinator can check liveness; age alone does not cancel a session. A report records what the agent says; it does not replace Fixer validation.
 
-Every handoff now requires context evidence: source path and line/symbol when available, current Git revision, and a distinction between direct observation and inference. No Graphify, MCP or other project-context provider is connected. This gives the framework the evidence discipline discussed while leaving integrations for later.
+Every handoff requires context evidence: source path and line/symbol when available, current Git revision, and a distinction between direct observation and inference. No Graphify, MCP or other external project-context provider is connected. Fine-tuning is deferred; this retrieval baseline can first expose whether recurring quality issues are caused by missing context and produce reviewed examples before any provider-specific tuning decision.
 
 When the primary Planner session runs in Codex with native subagent delegation available, the included `subagent-delegation` skill tells Planner to stay as coordinator, persist tasks first and delegate eligible work to native subagents. If the active Codex surface does not expose delegation, it falls back to the saved manual handoff. Noventa's CLI itself does not launch Codex subagents. See [Codex execution setup](docs/codex-execution.md).
 

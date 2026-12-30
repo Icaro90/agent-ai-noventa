@@ -26,10 +26,12 @@
 - Blocked reports pause their task and return an immediate escalation action; resume surfaces pending human decisions and long-running sessions for liveness checks.
 - Planner prompts include a provider-neutral procedure for using host-native subagents when available; the Noventa CLI does not itself launch them.
 - Every handoff requires source-backed project context and direct-versus-inferred labels; no external project-context provider is connected.
+- Handoffs default to bounded, offline lexical retrieval from the designated workspace. Results include source lines, query, Git revision and dirty-state marker, persist in session state and SDD evidence, and can be disabled with `--context=none`.
+- Retrieval excludes hidden paths, known dependency/build directories, symlinks and likely secret files; it remains a lexical baseline and does not infer semantic relationships.
 
 ## Validation performed in the build environment
-- TypeScript typecheck: passed after the current handoff and context changes.
-- Build and automated tests: passed; 20 tests passed, 0 failed.
+- TypeScript typecheck: passed after the current local retrieval changes.
+- The automated test suite was not run for the local retrieval changes.
 
 ## Not implemented by design
 - No Codex, Devin, Claude, MCP or other AI provider integration.

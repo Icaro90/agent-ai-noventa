@@ -15,6 +15,7 @@ import { buildAgentPrompt } from "../workspace/prompt-builder.js";
 import { ManualAgentRuntime } from "../runtime/agent-runtime.js";
 import { SKILLS } from "../skills/catalog.js";
 import { resolveExecutionProfile } from "../runtime/execution-profile.js";
+import { LocalLexicalContextProvider } from "../context/project-context.js";
 import { resolveManagedPath, upgradeProject } from "./project-upgrade.js";
 
 const cwd = process.cwd();
@@ -36,6 +37,11 @@ function parseListOption(options: string[], name: "criteria" | "verify"): string
   const prefix = `--${name}=`;
   const raw = options.find(value => value.startsWith(prefix))?.slice(prefix.length) ?? "";
   return raw.split("|").map(item => item.trim()).filter(Boolean);
+}
+function safeFence(text: string): string {
+  const runs = text.match(/`+/g) ?? [];
+  const fence = "`".repeat(Math.max(3, ...runs.map(run => run.length + 1)));
+  return `${fence}\n${text}\n${fence}`;
 }
 const executions = new JsonStore<TaskExecution[]>(join(base, "state", "executions.json"), []);
 const tasks = new JsonStore<import("../domain/types.js").AgentTask[]>(join(base, "state", "tasks.json"), []);
@@ -71,8 +77,8 @@ Comandos:
   noventa run "<solicitação>"
   noventa status
   noventa show <TASK-ID>
-  noventa prompt <TASK-ID> <planner|designer|builder|fixer> [TASK-ITEM-ID] [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json] [--new-attempt]
-  noventa next <TASK-ID> [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json]
+  noventa prompt <TASK-ID> <planner|designer|builder|fixer> [TASK-ITEM-ID] [--workspace=path] [--executor=manual|codex-desktop] [--context=local|none] [--format=text|json] [--new-attempt]
+  noventa next <TASK-ID> [--workspace=path] [--executor=manual|codex-desktop] [--context=local|none] [--format=text|json]
   noventa handoff report <SESSION-ID> <report.json>
   noventa handoff show <SESSION-ID>
   noventa handoff mark <SESSION-ID> <handed-off|waiting-input|failed|cancelled>
@@ -154,10 +160,19 @@ async function main(): Promise<void> {
     const activeSession = (await sessions.read()).find(item => item.executionId === id && item.taskId === task.id && ["prepared", "handed-off", "running", "waiting-input"].includes(item.status));
     if (activeSession && !args.includes("--new-attempt")) throw new Error(`A tarefa já tem a sessão ${activeSession.id} (${activeSession.status}). Use noventa handoff show ${activeSession.id} para retomá-la ou --new-attempt para iniciar outra tentativa.`);
     const executionProfile = resolveExecutionProfile(args.find(value => value.startsWith("--executor="))?.slice("--executor=".length) ?? "manual");
+    const contextMode = args.find(value => value.startsWith("--context="))?.slice("--context=".length) ?? "local";
+    if (contextMode !== "local" && contextMode !== "none") throw new Error("Use --context=local ou --context=none.");
+    const retrievedContext = contextMode === "local"
+      ? await new LocalLexicalContextProvider().retrieve(workspace, [task.title, task.description, ...(task.acceptanceCriteria ?? []), ...(task.verificationSteps ?? [])].join("\n"), task.files)
+      : undefined;
     const format = args.find(value => value.startsWith("--format="))?.slice("--format=".length) ?? "json";
     if (format !== "json" && format !== "text") throw new Error("Use --format=text ou --format=json.");
-    const session = await runtime.prepareSession(task, workspace);
-    const prompt = await buildAgentPrompt(cwd, agent, execution, task, await hub.list(id), allTasks, workspace, executionProfile);
+    const session = await runtime.prepareSession(task, workspace, retrievedContext);
+    const prompt = await buildAgentPrompt(cwd, agent, execution, task, await hub.list(id), allTasks, workspace, executionProfile, retrievedContext);
+    if (retrievedContext) await artifacts.createOrUpdate({
+      path: `.agent-ai-noventa/sdd/${id}/context-evidence/${session.id}.md`, owner: agent, updatedBy: agent,
+      content: `# Retrieved project context\n\n- Provider: ${retrievedContext.provider}\n- Workspace: ${retrievedContext.workspace}\n- Git revision: ${retrievedContext.workspaceRevision ?? "not available"}\n- Workspace dirty: ${retrievedContext.workspaceDirty ?? "not available"}\n- Retrieved at: ${retrievedContext.retrievedAt}\n- Query: ${retrievedContext.query.replaceAll("\n", " ")}\n- Truncated: ${retrievedContext.truncated}\n\n${retrievedContext.items.map(item => `## ${item.source}:${item.lineStart}-${item.lineEnd} (score ${item.score})\n\n${safeFence(item.text)}`).join("\n\n") || "No matching excerpts found."}\n`
+    });
     const promptPath = join(base, "sessions", `${session.id}.md`);
     await writeFile(promptPath, `${prompt}\n`);
     const savedSession = { ...session, promptPath };

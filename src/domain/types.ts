@@ -33,7 +33,15 @@ export interface AgentSession {
   createdAt: string; updatedAt: string; workspace: string;
   attempt: number;
   promptPath?: string;
+  retrievedContext?: ProjectContextBundle;
   report?: AgentHandoffReport;
+}
+export interface RetrievedContextItem {
+  source: string; lineStart: number; lineEnd: number; text: string; score: number; sourceType: "direct";
+}
+export interface ProjectContextBundle {
+  provider: "local-lexical"; query: string; retrievedAt: string; workspace: string; workspaceRevision?: string; workspaceDirty?: boolean;
+  items: RetrievedContextItem[]; truncated: boolean;
 }
 export interface AgentHandoffReport {
   summary: string;
