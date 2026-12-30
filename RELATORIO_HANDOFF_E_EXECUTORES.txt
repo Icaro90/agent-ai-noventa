@@ -1,0 +1,43 @@
+RELATÓRIO — MELHORIAS DE HANDOFF DO AGENT AI NOVENTA
+
+1. Perfis de execução separados
+Foram incluídos os perfis manual e codex-desktop. Papéis, tarefas e relatórios continuam independentes do executor.
+
+2. Planner como sessão principal no Codex
+Quando a sessão ativa do Codex expõe delegação nativa, Planner permanece como coordenador e pode delegar tarefas persistidas a subagents. O CLI do Noventa não inicia subagents por conta própria.
+
+3. Fallback manual preservado
+Quando o executor não oferece delegação nativa, o Noventa prepara handoffs salvos que podem ser iniciados manualmente.
+
+4. Próximo handoff indicado
+O comando `noventa next` seleciona uma tarefa pronta. Ao concluir uma tarefa, o CLI mostra o próximo comando possível.
+
+5. Prompts salvos e retomáveis
+Os prompts são salvos em `.agent-ai-noventa/sessions/`, podem ser reabertos com `noventa handoff show` e não criam outra sessão ativa da mesma tarefa sem pedido explícito.
+
+6. Estados e tentativas de sessão
+Handoffs registram preparação, entrega, espera por entrada, conclusão, falha ou cancelamento. Tarefas bloqueadas por falha podem ser retomadas com `noventa handoff retry`.
+
+7. Relatórios estruturados dos agentes
+Cada retorno usa um schema JSON com arquivos alterados, evidências de contexto, critérios de aceite, verificações, bloqueios, necessidade de decisão humana e próxima ação. O relatório não substitui a validação independente do Fixer.
+
+8. Bloqueios visíveis e escalonáveis
+Um relatório com bloqueios pausa a tarefa e apresenta uma ação de escalonamento. Quando uma decisão humana for necessária, a sessão principal deve parar o trabalho dependente e acionar o usuário. `noventa next` não inicia tarefas enquanto houver pergunta humana pendente.
+
+9. Checagem de sessões sem atualização
+`noventa resume` destaca sessões sem atualização há mais de 30 minutos para uma checagem de atividade. A idade, por si só, não cancela a sessão.
+
+10. Validação de contexto sempre ativa
+Os handoffs pedem referências a arquivos e linhas quando disponíveis, revisão Git e distinção entre observação direta e inferência. Nenhum Graphify, MCP ou provedor externo foi conectado.
+
+11. Base para outros executores
+Os contratos e o fallback manual podem ser reutilizados. Para um projeto que use Devin, será necessário acrescentar e validar um perfil baseado nas capacidades reais do Devin.
+
+12. Documentação Codex Desktop
+A documentação diferencia uma sessão principal capaz de delegar subagents de uma interface que apenas gerencia threads separadas.
+
+VALIDAÇÃO
+- npm test: 20 testes passaram, 0 falharam.
+- npm run typecheck: passou.
+- PR #6 foi integrado à main.
+- Commit de merge: bef43c0b73691a1e92af8994259bd4b77ba750df.
