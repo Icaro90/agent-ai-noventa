@@ -12,6 +12,7 @@ The system is a local modular monolith. It coordinates agent roles and records c
 - `workspace`: prompt construction from role instructions, task and protocol.
 - `skills`: provider-neutral skill catalog/loader. The prompt builder selects procedural skills from role, task kind and concurrent task state; it does not execute a model or depend on a provider SDK.
 - `persistence`: local atomic JSON stores.
+- `observability`: read-only liveness snapshots and quality/continuity metrics derived from persisted state.
 - `cli`: local commands for initialization, planning handoff, tasks and communication.
 
 ## Executor independence
@@ -29,3 +30,6 @@ Planner tasks can record structured acceptance criteria and verification steps. 
 
 ## Persistence boundary
 JSON files are suitable for a local, single-process workspace. The store uses atomic file replacement and a lock file for updates. This is not a distributed locking mechanism.
+
+## Liveness and measurement
+The local monitor evaluates persisted session timestamps and task states. It cannot query Codex/Devin directly; a heartbeat is only a cooperative local update. Provider adapters may later add lifecycle callbacks and cost telemetry behind `AgentRuntime`; no provider SDK is imported by the core. Metrics are derived from existing reports and state rather than a second event store.

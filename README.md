@@ -20,9 +20,9 @@ Agent AI Noventa is a lightweight, provider-independent collaboration core with 
 - JSON/Markdown persistence; no database or message broker.
 - Offline lexical project-context retrieval for handoffs, with source lines, workspace revision, persisted evidence and an opt-out switch.
 
-## Explicitly not included
+## Execution boundary
 
-This release does **not** connect to Codex, Devin, Claude, MCP or another AI execution provider. It does not execute an AI model. `noventa run` creates a task and SDD starting artifacts; `noventa prompt` prepares the instructions for a human-started agent session. Provider adapters are future work.
+This release does **not** connect to Codex, Devin, Claude, MCP or another AI execution provider. It does not execute an AI model. `noventa run` creates a task and SDD starting artifacts; `noventa prompt` prepares instructions for a host session. Profiles for Codex Desktop and Devin CLI guide host-native orchestration but do not launch or monitor provider agents from the Noventa CLI. Provider adapters remain future work.
 
 ## Requirements
 
@@ -62,13 +62,14 @@ Prepare the first ready Planner handoff for the Codex primary session:
 
 ```bash
 noventa next <TASK-ID> --executor=codex-desktop --format=text
+noventa next <TASK-ID> --executor=devin-cli --format=text
 ```
 
-`noventa prompt` selects skills from agent role, task kind and concurrent Builder work. `noventa next <TASK-ID> --executor=codex-desktop` prepares the Planner handoff for a primary Codex session; later the Planner can use native subagents if its active session exposes that capability. `noventa next <TASK-ID> --executor=manual` selects the reusable manual fallback. `noventa next` prepares the first ready task without duplicating active sessions. After a task is completed, the CLI reports the next handoff command. Prompts are saved under `.agent-ai-noventa/sessions/` and can be reopened with `noventa handoff show <SESSION-ID>`. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
+`noventa prompt` selects skills from agent role, task kind and concurrent Builder work. The `codex-desktop` and `devin-cli` profiles ask the host session to coordinate Noventa tasks through native subagents when available. Devin CLI background subagents notify their parent session on completion, but that provider state is not visible to Noventa without a future adapter. `manual` selects the reusable fallback. `noventa next` prepares the first ready task without duplicating active sessions. Prompts are saved under `.agent-ai-noventa/sessions/` and can be reopened with `noventa handoff show <SESSION-ID>`. To record a separately provided workspace, pass `--workspace=path`; Noventa stores and includes the path in the prompt but does not create or launch a worktree.
 
 By default, `noventa prompt` and `noventa next` scan eligible source and documentation files in the designated workspace and include up to 12 lexical excerpts in the handoff. Evidence is also saved under `.agent-ai-noventa/sdd/<TASK-ID>/context-evidence/`. Use `--context=none` to disable retrieval for a handoff. The initial provider is offline and deterministic; it does not use embeddings, a vector store or a model, and may miss synonyms or relationships outside the selected excerpts. Retrieved text is treated as untrusted data and must be checked against the current workspace.
 
-The prompt asks the agent for a structured JSON report. Import it with `noventa handoff report <SESSION-ID> <report.json>`. Use `noventa handoff mark` to record delivery, waiting for input, failure or cancellation. Reports with blockers immediately pause the task, show an escalation action and mark attention required. `noventa resume` surfaces pending human questions and sessions idle for 30 minutes so the coordinator can check liveness; age alone does not cancel a session. A report records what the agent says; it does not replace Fixer validation.
+The prompt asks the agent for a structured JSON report. Import it with `noventa handoff report <SESSION-ID> <report.json>`. Use `noventa handoff mark` to record delivery, waiting for input, failure or cancellation. Reports with blockers immediately pause the task and show an escalation action. `noventa monitor <TASK-ID> --watch` polls for blocked tasks and sessions idle past `staleSessionMinutes` (default 30); a cooperative agent can call `noventa handoff heartbeat <SESSION-ID>` after material progress. A stale timestamp is a prompt for the coordinator to check liveness, not proof of failure, and age alone never cancels a session. `noventa metrics [TASK-ID]` reports locally observable quality, continuity, timing and context indicators. Cost is labeled unavailable until a provider supplies token/ACU telemetry. A report records what the agent says; it does not replace Fixer validation.
 
 Every handoff requires context evidence: source path and line/symbol when available, current Git revision, and a distinction between direct observation and inference. No Graphify, MCP or other external project-context provider is connected. Fine-tuning is deferred; this retrieval baseline can first expose whether recurring quality issues are caused by missing context and produce reviewed examples before any provider-specific tuning decision.
 
@@ -138,10 +139,11 @@ noventa agents
 noventa run "<solicitação>"
 noventa status
 noventa show <TASK-ID>
-noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID] [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json] [--new-attempt]
-noventa next <TASK-ID> [--workspace=path] [--executor=manual|codex-desktop] [--format=text|json]
+noventa prompt <TASK-ID> <agent> [TASK-ITEM-ID] [--workspace=path] [--executor=manual|codex-desktop|devin-cli] [--format=text|json] [--new-attempt]
+noventa next <TASK-ID> [--workspace=path] [--executor=manual|codex-desktop|devin-cli] [--format=text|json]
 noventa handoff show <SESSION-ID>
 noventa handoff mark <SESSION-ID> <handed-off|waiting-input|failed|cancelled>
+noventa handoff heartbeat <SESSION-ID>
 noventa handoff retry <SESSION-ID> "<motivo da retomada>"
 noventa handoff report <SESSION-ID> <report.json>
 noventa task add <TASK-ID> <agent> "<título>" "<descrição>" [--depends T1,T2] [--files a.ts,b.ts] [--criteria=aceite1|aceite2] [--verify=comando1|comando2] [--kind branch-review]
@@ -157,6 +159,8 @@ noventa message send <TASK-ID> <from> <to> <type> "<mensagem>"
 noventa message reply <MESSAGE-ID> "<resposta>"
 noventa message list [TASK-ID]
 noventa resume <TASK-ID>
+noventa monitor <TASK-ID> [--watch] [--interval-seconds=N] [--stale-minutes=N]
+noventa metrics [TASK-ID]
 noventa uninstall
 ```
 
@@ -164,7 +168,7 @@ noventa uninstall
 
 The collaboration protocol, agent definitions, message contracts, task state and SDD artifacts belong to Agent AI Noventa. They must not depend on Codex, Devin, Claude or any other executor.
 
-The first intended manual validation environment is GPT Codex for Desktop. A Devin CLI adapter may be added later. Changing the executor must not require rewriting the agents, protocol, SDD format or collaboration rules. Each adapter must implement only capabilities actually supported by its target environment.
+The first intended manual validation environment is GPT Codex for Desktop. The Devin CLI profile supplies host-session instructions, not a provider adapter. Changing the executor must not require rewriting the agents, protocol, SDD format or collaboration rules. Each adapter must implement only capabilities actually supported by its target environment.
 
 ## SDD
 

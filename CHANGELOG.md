@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0
+- Added local liveness monitoring, configurable stale thresholds, cooperative session heartbeats and execution quality/continuity/context metrics; provider cost remains unavailable without adapter telemetry.
+- Added a Devin CLI executor profile for primary-session orchestration with native subagents, while keeping provider launch/control outside the Noventa CLI.
 - Standardized reusable agent guidance for dedicated feature branches, Conventional Commits and PRs to `main`, with merge kept behind explicit user authorization.
 - Added a shared cleanup rule limited to disposable test/validation files and processes; project docs, SDD, tests, fixtures, reports and useful outputs are preserved.
 - Scoped task mutations and validation reviews by execution ID plus local task ID, preventing a repeated `T1`/`T2` from changing another execution.
