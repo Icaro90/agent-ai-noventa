@@ -61,4 +61,6 @@ export interface ProjectConfig {
   maxCommunicationDepth: number;
   maxMessagesPerAgent: number;
   requireIsolatedWorkspacesForParallelWrites: boolean;
+  staleSessionMinutes?: number;
+  monitorIntervalSeconds?: number;
 }

@@ -28,15 +28,18 @@
 - Every handoff requires source-backed project context and direct-versus-inferred labels; no external project-context provider is connected.
 - Handoffs default to bounded, offline lexical retrieval from the designated workspace. Results include source lines, query, Git revision and dirty-state marker, persist in session state and SDD evidence, and can be disabled with `--context=none`.
 - Retrieval excludes hidden paths, known dependency/build directories, symlinks and likely secret files; it remains a lexical baseline and does not infer semantic relationships.
+- `monitor --watch` polls blocked tasks and locally stale active sessions; thresholds and interval are configurable. Cooperative agents can refresh session timestamps with `handoff heartbeat`, explicitly documented as non-authoritative for remote liveness.
+- `metrics` derives task/session counts, retries, Fixer outcomes, verification outcomes, context coverage/truncation and elapsed time from local state. Provider token/ACU cost is explicitly unavailable without provider telemetry.
+- The `devin-cli` executor profile prepares a handoff for a Devin primary session to coordinate its native subagents. It is guidance only: no Devin API/CLI adapter, provider event stream or provider-cost telemetry is connected.
 
 ## Validation performed in the build environment
 - TypeScript typecheck: passed after the current local retrieval changes.
 - The automated test suite was not run for the local retrieval changes.
 
 ## Not implemented by design
-- No Codex, Devin, Claude, MCP or other AI provider integration.
+- No Codex, Devin, Claude, MCP or other AI provider adapter/integration.
 - No autonomous AI model execution or background agent processes.
 - No distributed database, message broker or multi-process coordination.
 - No automatic Git commit, push, merge or deploy.
 
-The first intended hands-on validation is with GPT Codex for Desktop. Devin CLI is a future adapter. The core protocol, agent definitions, message contracts, task state and SDD format are provider-independent.
+The first intended hands-on validation is with GPT Codex for Desktop. Devin CLI has a host-session profile, while a programmatic Devin adapter remains future work. The core protocol, agent definitions, message contracts, task state and SDD format are provider-independent.

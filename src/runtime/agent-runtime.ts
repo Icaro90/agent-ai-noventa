@@ -29,6 +29,15 @@ export class ManualAgentRuntime implements AgentRuntime {
     });
   }
   async getSessionStatus(sessionId: string): Promise<AgentSession["status"]> { const session = (await this.sessions.read()).find(item => item.id === sessionId); if (!session) throw new Error(`Sessão não encontrada: ${sessionId}`); return session.status; }
+  async heartbeatSession(sessionId: string): Promise<AgentSession> {
+    return this.sessions.update(items => {
+      const current = items.find(session => session.id === sessionId);
+      if (!current) throw new Error(`Sessão não encontrada: ${sessionId}`);
+      if (!["prepared", "handed-off", "running", "waiting-input"].includes(current.status)) throw new Error(`Heartbeat recusado para sessão encerrada (${current.status}).`);
+      const updated = { ...current, updatedAt: new Date().toISOString() };
+      return { value: items.map(session => session.id === sessionId ? updated : session), result: updated };
+    });
+  }
   async updateSessionStatus(sessionId: string, status: AgentSession["status"]): Promise<void> {
     await this.sessions.update(items => {
       if (!items.some(session => session.id === sessionId)) throw new Error(`Sessão não encontrada: ${sessionId}`);
